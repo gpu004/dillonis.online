@@ -11,7 +11,7 @@ export const menu = [
 	},
 	{
 		id: 'twitter',
-		label: 'X (Twitter)',
+		label: '𝕏 dot com, the everything app™',
 		keys: 'gx',
 		href: 'https://x.com/gpu004',
 		color: 'group-hover:text-[#1D9BF0] group-focus/link:text-[#1D9BF0]'
