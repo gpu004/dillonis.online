@@ -1,9 +1,7 @@
-import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vitest/config';
+import { plugin } from '@effect/ui/html/HtmlServerVite';
+import { defineConfig } from 'vite';
 
 export default defineConfig({
-	plugins: [sveltekit()],
-	test: {
-		include: ['src/**/*.{test,spec}.{js,ts}']
-	}
+	publicDir: 'static',
+	plugins: [plugin({ entry: '/src/server.ts' })]
 });

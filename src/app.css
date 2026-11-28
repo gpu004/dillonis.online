@@ -3,11 +3,77 @@
 @tailwind utilities;
 
 :root {
-	--mode-color: rgb(var(--ctp-blue));
+	color-scheme: light dark;
+	--mode-color: var(--ctp-blue);
+	--mode-foreground: white;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--mode-foreground: rgb(var(--ctp-base));
+	}
 }
 
 body {
-	font-size: 22px;
-	font-family: monospace;
-	background-color: rgb(var(--ctp-base));
+	@apply bg-ctp-base font-mono text-ctp-text;
+}
+
+[data-mode='INSERT'] {
+	--mode-color: var(--ctp-green);
+	--mode-foreground: #11111b;
+}
+
+[data-mode='VISUAL'] {
+	--mode-color: var(--ctp-mauve);
+}
+
+.sign-column {
+	background-color: rgb(var(--ctp-subtext0));
+	mask: url('/tilde.svg') repeat-y top right;
+}
+
+.keybinds::backdrop {
+	background-color: rgb(var(--ctp-base) / 0.8);
+}
+
+.site-icon {
+	height: var(--icon-size, 24px);
+	width: var(--icon-size, 24px);
+	flex: none;
+	background-color: currentColor;
+	mask: var(--icon) center / contain no-repeat;
+}
+
+.icon-github {
+	--icon: url('lucide-static/icons/github.svg');
+}
+.icon-twitter {
+	--icon: url('lucide-static/icons/twitter.svg');
+}
+.icon-blog {
+	--icon: url('lucide-static/icons/book-open.svg');
+}
+.icon-youtube {
+	--icon: url('lucide-static/icons/youtube.svg');
+}
+.icon-linkedin {
+	--icon: url('lucide-static/icons/linkedin.svg');
+}
+.icon-projects {
+	--icon: url('lucide-static/icons/folder-git-2.svg');
+}
+.icon-email {
+	--icon: url('lucide-static/icons/mail-plus.svg');
+}
+.icon-keybinds {
+	--icon: url('lucide-static/icons/keyboard.svg');
+}
+.icon-markdown {
+	--icon: url('lucide-static/icons/file-text.svg');
+}
+.icon-star {
+	--icon: url('lucide-static/icons/star.svg');
+}
+.icon-external {
+	--icon: url('lucide-static/icons/external-link.svg');
 }

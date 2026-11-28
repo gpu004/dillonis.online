@@ -1,25 +1,50 @@
-const { fontFamily } = require('tailwindcss/defaultTheme');
+import { flavors } from '@catppuccin/palette';
+import defaultTheme from 'tailwindcss/defaultTheme.js';
+import plugin from 'tailwindcss/plugin.js';
+
+/** @param {import('@catppuccin/palette').CatppuccinFlavor} flavor */
+function colorVariables({ colors }) {
+	return Object.fromEntries(
+		Object.entries(colors).map(
+			([
+				name,
+				{
+					rgb: { r, g, b }
+				}
+			]) => [`--ctp-${name}`, `${r} ${g} ${b}`]
+		)
+	);
+}
 /** @type {import('tailwindcss').Config} */
-module.exports = {
-	content: ['./src/**/*.{html,js,svelte,ts}'],
+const config = {
+	content: ['./src/**/*.ts'],
 	theme: {
 		extend: {
 			colors: {
-				'mode-color': 'var(--mode-color)'
+				...Object.fromEntries(
+					Object.keys(flavors.latte.colors).map((name) => [
+						`ctp-${name}`,
+						`rgb(var(--ctp-${name}) / <alpha-value>)`
+					])
+				),
+				'mode-color': 'rgb(var(--mode-color) / <alpha-value>)',
+				'mode-foreground': 'var(--mode-foreground)'
 			},
 			fontFamily: {
-				defaultMono: [...fontFamily.mono],
-				mono: ['JetBrains Mono', ...fontFamily.mono]
+				mono: ['JetBrains Mono', ...defaultTheme.fontFamily.mono]
 			}
 		}
 	},
 	plugins: [
-		require('@catppuccin/tailwindcss')({
-			// prefix to use, e.g. `text-pink` becomes `text-ctp-pink`.
-			// default is `false`, which means no prefix
-			prefix: 'ctp',
-			// which flavour of colours to use by default, in the `:root`
-			defaultFlavour: 'macchiato'
+		plugin((api) => {
+			api.addBase({
+				':root': colorVariables(flavors.latte),
+				'@media (prefers-color-scheme: dark)': {
+					':root': colorVariables(flavors.macchiato)
+				}
+			});
 		})
 	]
 };
+
+export default config;
