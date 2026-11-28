@@ -3,6 +3,15 @@ import { document } from 'virtual:@effect/ui/document';
 import { App } from './app';
 import { homePath, projectsPath, SiteRoute } from './routes';
 
-export default layerHttp(App, { routes: SiteRoute, document });
+const staticDocument: typeof document = (rendered) =>
+	document(rendered).replace(
+		/<script type="application\/json" id="state">[\s\S]*?<\/script>/,
+		''
+	);
+
+export default layerHttp(App, {
+	routes: SiteRoute,
+	document: staticDocument
+});
 
 export const prerender = [homePath, projectsPath, '/404'];

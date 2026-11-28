@@ -94,53 +94,6 @@ export const projects: Project[] = [
 		]
 	},
 	{
-		name: 'blazingly-fast-javascript',
-		description:
-			'Performance experiments on a TypeScript game server, with a Rust load generator and a Go dashboard for the results',
-		language: 'TypeScript · Rust · Go',
-		links: [
-			{
-				label: 'GitHub',
-				url: 'https://github.com/gpu004/blazingly-fast-javascript'
-			}
-		]
-	},
-	{
-		name: 'NotifyHub',
-		description:
-			'Asynchronous email, SMS, and push notification service with FastAPI, Celery, Redis, and a React dashboard',
-		language: 'Python · React',
-		links: [{ label: 'GitHub', url: 'https://github.com/gpu004/ready-redis' }]
-	},
-	{
-		name: 'cocossd-image-detection',
-		description:
-			'Browser demos for object and face detection using pretrained TensorFlow.js models',
-		language: 'JavaScript · TensorFlow.js',
-		links: [
-			{
-				label: 'GitHub',
-				url: 'https://github.com/gpu004/cocossd-image-detection'
-			}
-		]
-	},
-	{
-		name: 'advance-database',
-		description:
-			'Advanced Database Systems course notes and Docker examples for AQuery, KDB-X, and ReproZip',
-		language: 'Docker · Python',
-		links: [
-			{ label: 'GitHub', url: 'https://github.com/gpu004/advance-database' }
-		]
-	},
-	{
-		name: 'config',
-		description:
-			'Neovim configuration with language-server tooling, Telescope search, Harpoon marks, and Git integrations',
-		language: 'Lua · Neovim',
-		links: [{ label: 'GitHub', url: 'https://github.com/gpu004/config' }]
-	},
-	{
 		name: '6666',
 		description:
 			"Experimental OCaml rewrite of TigerBeetle's ledger state machine",

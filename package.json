@@ -15,19 +15,20 @@
 		"test:browser": "bombadil browser test --headless --exit-on-violation --time-limit 30s http://127.0.0.1:4173 tests/bombadil.ts"
 	},
 	"dependencies": {
-		"@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@dec1ca9",
 		"@fontsource/jetbrains-mono": "5.3.0",
 		"@vercel/analytics": "^1.5.0",
 		"@vercel/speed-insights": "^1.2.0",
-		"effect": "4.1.6",
-		"lucide-static": "0.485.0"
+		"lucide-static": "0.485.0",
+		"posthog-js": "^1.455.0"
 	},
 	"devDependencies": {
 		"@antithesishq/bombadil": "0.8.0",
 		"@catppuccin/palette": "1.8.0",
 		"@cloudflare/oxlint-config": "^0.2.0",
+		"@effect/ui": "file:./vendor/effect-ui-dec1ca9.tgz",
 		"@types/node": "^24.0.0",
 		"autoprefixer": "^10.4.21",
+		"effect": "4.1.6",
 		"oxfmt": "^0.52.0",
 		"oxlint": "^1.94.0",
 		"postcss": "^8.5.3",

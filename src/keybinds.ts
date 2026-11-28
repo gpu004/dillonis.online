@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { menu } from './home';
+import { menu } from './menu-data';
 
 const homeBindings = [
 	['j / k', 'Move between menu items'],
@@ -25,20 +25,12 @@ const projectBindings = [
 	['Ctrl+o', 'Return home']
 ];
 
-export function keybindsView<Msg>(
-	h: Html.H<Msg>,
-	open: boolean,
-	isProjects: boolean,
-	close: Msg
-) {
+export function keybindsView<Msg>(h: Html.H<Msg>, isProjects: boolean) {
 	return h.dialog
-		.modal(open)
 		.attr('aria-labelledby', 'keybinds-title')
 		.class(
 			'keybinds m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl overflow-auto rounded border border-mode-color bg-ctp-mantle p-4 text-ctp-text shadow-xl sm:p-6'
 		)
-		.on('cancel', close)
-		.on('close', close)
 		.children(
 			h.div
 				.class('mb-4 flex items-center justify-between gap-4')
@@ -52,7 +44,6 @@ export function keybindsView<Msg>(
 						.class(
 							'rounded border border-ctp-surface2 px-2 py-1 text-sm hover:bg-ctp-surface0 focus-visible:outline-mode-color'
 						)
-						.on('click', close)
 						.children('Close')
 				),
 			h.dl
