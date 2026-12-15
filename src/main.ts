@@ -3,6 +3,7 @@ import '@fontsource/jetbrains-mono/latin-600.css';
 import { inject } from '@vercel/analytics';
 import { injectSpeedInsights } from '@vercel/speed-insights';
 import { homePath, menu, projectsPath } from './menu-data';
+import { startPostHog } from './posthog';
 import { projects } from './project-data';
 import './app.css';
 
@@ -402,3 +403,5 @@ if (import.meta.env.VITE_VERCEL_ENV) {
 	inject({ mode: 'production' });
 	injectSpeedInsights();
 }
+
+void startPostHog();

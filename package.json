@@ -9,7 +9,7 @@
 		"preview": "vite preview",
 		"check": "tsc --noEmit",
 		"check:watch": "tsc --noEmit --watch",
-		"lint": "oxlint --deny-warnings && oxfmt --check",
+		"lint": "oxlint --deny-warnings && oxfmt --check && knip",
 		"lint:fix": "oxlint --fix",
 		"format": "oxfmt",
 		"test:browser": "bombadil browser test --headless --exit-on-violation --time-limit 30s http://127.0.0.1:4173 tests/bombadil.ts"
@@ -29,6 +29,7 @@
 		"@types/node": "^24.0.0",
 		"autoprefixer": "^10.4.21",
 		"effect": "4.1.6",
+		"knip": "6.49.0",
 		"oxfmt": "^0.52.0",
 		"oxlint": "^1.94.0",
 		"postcss": "^8.5.3",
