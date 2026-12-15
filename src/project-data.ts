@@ -3,13 +3,13 @@ type Project = {
 	description: string;
 	language: string;
 	stars?: string;
-	links: {
+	links: Array<{
 		label: string;
 		url: string;
-	}[];
+	}>;
 };
 
-export const projects: Project[] = [
+export const projects: Array<Project> = [
 	{
 		name: 'openchaos',
 		description:

@@ -29,27 +29,7 @@ export default defineConfig({
 			rules: {
 				'typescript/no-require-imports': 'off',
 				'no-console': 'off',
-				'unicorn/prefer-top-level-await': 'off',
-				curly: 'warn',
-				'typescript/restrict-template-expressions': 'warn',
-				'typescript/use-unknown-in-catch-callback-variable': 'warn',
-				'unicorn/numeric-separators-style': 'warn'
-			}
-		},
-		{
-			files: ['src/app.ts', 'src/projects.ts'],
-			rules: { curly: 'warn' }
-		},
-		{
-			files: ['src/project-data.ts'],
-			rules: { 'typescript/array-type': 'warn' }
-		},
-		{
-			files: ['tests/bombadil.ts'],
-			rules: {
-				'@nkzw/no-instanceof': 'warn',
-				curly: 'warn',
-				'typescript/array-type': 'warn'
+				'unicorn/prefer-top-level-await': 'off'
 			}
 		}
 	]

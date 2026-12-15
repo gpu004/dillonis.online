@@ -9,7 +9,7 @@
 		"preview": "vite preview",
 		"check": "tsc --noEmit",
 		"check:watch": "tsc --noEmit --watch",
-		"lint": "oxlint && oxfmt --check",
+		"lint": "oxlint --deny-warnings && oxfmt --check",
 		"lint:fix": "oxlint --fix",
 		"format": "oxfmt",
 		"test:browser": "bombadil browser test --headless --exit-on-violation --time-limit 30s http://127.0.0.1:4173 tests/bombadil.ts"

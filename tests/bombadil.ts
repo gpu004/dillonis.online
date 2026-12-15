@@ -113,9 +113,9 @@ type Expectation = {
 
 const keys = registerCustomAction(
 	keyboardName,
-	async (document, window, sequence: string[], expected: Expectation) => {
+	async (document, window, sequence: Array<string>, expected: Expectation) => {
 		const openDescriptor = Object.getOwnPropertyDescriptor(window, 'open');
-		const opened: string[] = [];
+		const opened: Array<string> = [];
 		if (expected.href !== undefined) {
 			if (sequence.includes('Enter')) {
 				document.querySelector<HTMLElement>(':focus')?.blur();

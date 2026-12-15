@@ -1,5 +1,9 @@
+interface ViteTypeOptions {
+	strictImportMetaEnv: unknown;
+}
+
 interface ImportMetaEnv {
 	readonly VITE_POSTHOG_PROJECT_TOKEN?: string;
 	readonly VITE_POSTHOG_HOST?: string;
-	readonly VERCEL_ENV: string;
+	readonly VITE_VERCEL_ENV?: string;
 }

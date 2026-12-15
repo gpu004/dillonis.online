@@ -11,12 +11,12 @@ Ask your agent from this repo:
 - Count pageviews, anonymous visitors, sessions, and HTTP requests separately. Vercel counts visitor IDs that reset daily. PostHog groups events by browser and session IDs. Hosting requests can include assets, bots, and monitoring. The same visit can appear in both analytics tools.
 - Report geography in aggregate. City and region are IP-based estimates, and a referrer identifies an incoming site. The portfolio uses anonymous tracking and has no visitor accounts.
 
-| Deployment or project | Where to look |
-| --- | --- |
-| Vercel production `tushar-6666.vercel.app` | Team `tusharxoxoxos-projects`, project `dillonis-online`. [Analytics](https://vercel.com/tusharxoxoxos-projects/dillonis-online/analytics) · [Speed Insights](https://vercel.com/tusharxoxoxos-projects/dillonis-online/speed-insights) · [CDN requests](https://vercel.com/tusharxoxoxos-projects/dillonis-online/observability/cdn-requests) |
-| Cloudflare Workers `dillonis-online-effect-ui.tusharxoxoxo.workers.dev` | Worker `dillonis-online-effect-ui`. [Workers dashboard](https://dash.cloudflare.com/?to=/:account/workers) |
-| Cloudflare Pages `dahiya.pages.dev` | Pages project `dahiya`. Check it separately if the requested report includes this deployment. [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers) |
-| PostHog US Cloud | Project `548763`, named `Default project`. [PostHog project](https://us.posthog.com/project/548763) |
+| Deployment or project                                                   | Where to look                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vercel production `tushar-6666.vercel.app`                              | Team `tusharxoxoxos-projects`, project `dillonis-online`. [Analytics](https://vercel.com/tusharxoxoxos-projects/dillonis-online/analytics) · [Speed Insights](https://vercel.com/tusharxoxoxos-projects/dillonis-online/speed-insights) · [CDN requests](https://vercel.com/tusharxoxoxos-projects/dillonis-online/observability/cdn-requests) |
+| Cloudflare Workers `dillonis-online-effect-ui.tusharxoxoxo.workers.dev` | Worker `dillonis-online-effect-ui`. [Workers dashboard](https://dash.cloudflare.com/?to=/:account/workers)                                                                                                                                                                                                                                     |
+| Cloudflare Pages `dahiya.pages.dev`                                     | Pages project `dahiya`. Check it separately if the requested report includes this deployment. [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers)                                                                                                                                                                             |
+| PostHog US Cloud                                                        | Project `548763`, named `Default project`. [PostHog project](https://us.posthog.com/project/548763)                                                                                                                                                                                                                                            |
 
 ## Vercel
 
@@ -62,18 +62,33 @@ Use the connected Cloudflare MCP. Discover the account with `GET /accounts` if n
 2. **Worker requests.** Use the MCP to send the following read-only GraphQL query as `POST /graphql` with a JSON body containing `query` and `variables`. Give it the selected account ID as `accountTag`, `dillonis-online-effect-ui` as `scriptName`, and the report timestamps as `start` and `end`. [Cloudflare Workers metrics query](https://developers.cloudflare.com/analytics/graphql-api/tutorials/querying-workers-metrics/)
 
 ```graphql
-query PortfolioWorkerMetrics($accountTag: string!, $scriptName: string!, $start: Time!, $end: Time!) {
-  viewer {
-    accounts(filter: {accountTag: $accountTag}) {
-      workersInvocationsAdaptive(
-        limit: 1
-        filter: {scriptName: $scriptName, datetime_geq: $start, datetime_lt: $end}
-      ) {
-        sum { requests errors }
-        quantiles { cpuTimeP50 cpuTimeP99 }
-      }
-    }
-  }
+query PortfolioWorkerMetrics(
+	$accountTag: string!
+	$scriptName: string!
+	$start: Time!
+	$end: Time!
+) {
+	viewer {
+		accounts(filter: { accountTag: $accountTag }) {
+			workersInvocationsAdaptive(
+				limit: 1
+				filter: {
+					scriptName: $scriptName
+					datetime_geq: $start
+					datetime_lt: $end
+				}
+			) {
+				sum {
+					requests
+					errors
+				}
+				quantiles {
+					cpuTimeP50
+					cpuTimeP99
+				}
+			}
+		}
+	}
 }
 ```
 
@@ -114,13 +129,13 @@ ORDER BY pageviews DESC
 
 Use the same filter for totals, route counts, audience breakdowns, and trends. For totals across hosts, remove `hostname` from `SELECT` and remove `GROUP BY`. For other breakdowns, add the properties below to `SELECT` and `GROUP BY`. Return aggregate counts and keep individual IDs out of the report. [PostHog event properties](https://posthog.com/docs/product-analytics/person-properties)
 
-| Report | Grouping fields |
-| --- | --- |
-| Pages | `$pathname` |
-| Location | `$geoip_country_name`, `$geoip_subdivision_1_name`, `$geoip_city_name` |
+| Report         | Grouping fields                                                               |
+| -------------- | ----------------------------------------------------------------------------- |
+| Pages          | `$pathname`                                                                   |
+| Location       | `$geoip_country_name`, `$geoip_subdivision_1_name`, `$geoip_city_name`        |
 | Traffic source | `$referring_domain`, `utm_source`, `utm_medium`, `utm_campaign` where present |
-| Devices | `$device_type`, `$browser`, `$os` |
-| Trend | `toDate(timestamp)` for daily totals |
+| Devices        | `$device_type`, `$browser`, `$os`                                             |
+| Trend          | `toDate(timestamp)` for daily totals                                          |
 
 The portfolio's [PostHog setup](src/posthog.ts) tracks pageviews on history changes. Check for configuration changes before reporting engagement. In the inspected setup, page-leave events, click autocapture, and session replay were disabled. Pageview sequences can show whether a session reached `/projects`. Project selection, outbound clicks, and contact clicks require their own events. Treat bounce rate and session duration as limited by the available events. [PostHog Web Analytics dashboard](https://posthog.com/docs/web-analytics/dashboard)
 

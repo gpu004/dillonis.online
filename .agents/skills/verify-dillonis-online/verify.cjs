@@ -50,7 +50,9 @@ async function tabTo(page, target) {
 		.locator('a[href], button:not(:disabled), [tabindex="0"]')
 		.count();
 	for (let i = 0; i <= tabStops; i++) {
-		if (await target.evaluate((el) => el === document.activeElement)) return;
+		if (await target.evaluate((el) => el === document.activeElement)) {
+			return;
+		}
 		await press(page, 'Tab');
 	}
 	assert.equal(
@@ -157,9 +159,9 @@ async function modes(page) {
 			await keybindsButton.and(page.locator(':focus')).waitFor();
 		}
 	);
-	for (const [entry, mode, exits] of [
-		['i', 'INSERT', ['Escape', 'n', 'jj']],
-		['v', 'VISUAL', ['Escape', 'jj']]
+	for (const { entry, mode, exits } of [
+		{ entry: 'i', mode: 'INSERT', exits: ['Escape', 'n', 'jj'] },
+		{ entry: 'v', mode: 'VISUAL', exits: ['Escape', 'jj'] }
 	]) {
 		for (const exit of exits) {
 			await step(
@@ -168,8 +170,11 @@ async function modes(page) {
 				async () => {
 					await press(page, entry);
 					await status(page, mode).waitFor();
-					if (exit === 'jj') await page.keyboard.type(exit);
-					else await press(page, exit);
+					if (exit === 'jj') {
+						await page.keyboard.type(exit);
+					} else {
+						await press(page, exit);
+					}
 					await status(page, 'NORMAL').waitFor();
 				}
 			);
@@ -388,16 +393,16 @@ async function profileLinks(page) {
 	];
 	for (const [id, keys, url] of profiles) {
 		const target = page.getByRole('link').and(page.locator(`#${id}`));
-		for (const [method, action] of [
-			[
-				'Tab and Enter',
-				async () => {
+		for (const { method, action } of [
+			{
+				method: 'Tab and Enter',
+				action: async () => {
 					await tabTo(page, target);
 					await press(page, 'Enter');
 				}
-			],
-			['click', () => target.click()],
-			[keys, () => page.keyboard.type(keys)]
+			},
+			{ method: 'click', action: () => target.click() },
+			{ method: keys, action: () => page.keyboard.type(keys) }
 		]) {
 			await step(page, `${method} opens ${url}`, () =>
 				popupDestination(page, url, action)
@@ -463,7 +468,9 @@ async function run() {
 		});
 		await context.route('**/*', (route) => {
 			const request = route.request();
-			if (new URL(request.url()).origin === base) return route.continue();
+			if (new URL(request.url()).origin === base) {
+				return route.continue();
+			}
 			log(`BLOCK EXTERNAL ${request.method()} ${request.url()}`);
 			if (
 				['profile-links', 'projects'].includes(journey) &&
@@ -512,11 +519,12 @@ async function run() {
 					);
 					await page.screenshot({
 						path: join(evidence, 'final.png'),
-						timeout: 5_000
+						timeout: 5000
 					});
 				} finally {
-					if (tracing)
+					if (tracing) {
 						await context.tracing.stop({ path: join(evidence, 'trace.zip') });
+					}
 				}
 			}
 		} finally {
@@ -538,9 +546,11 @@ log(`EVIDENCE ${evidence}`);
 run()
 	.then(() => {
 		log('CLEANUP browser and server closed');
-		if (!process.exitCode) log(`PASS ${journey}`);
+		if (!process.exitCode) {
+			log(`PASS ${journey}`);
+		}
 	})
-	.catch((error) => {
+	.catch((/** @type {unknown} */ error) => {
 		log(`FAIL cleanup: ${error.stack}`);
 		process.exitCode = 1;
 	});

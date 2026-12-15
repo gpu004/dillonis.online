@@ -18,7 +18,7 @@ bun run preview
 
 ## Deploy to Cloudflare Pages
 
-GitHub Actions deploys pushes to `main` to [dahiya.pages.dev](https://dahiya.pages.dev/). The workflow uses the `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` repository secrets.
+GitHub Actions deploys pushes to `main` to [dahiya.pages.dev](https://dahiya.pages.dev/) once lint and type checks pass. The workflow uses the `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` repository secrets.
 
 To deploy manually, sign in with `bunx wrangler login` if needed, then run:
 
