@@ -19,7 +19,7 @@ Visitors can select a project and open its repository or demo. The list also sup
 
 Preconditions: the project list contains `openchaos`, `rope-man`, `1millionspheres` with **GitHub** and **Demo** links, and `6666`.
 
-Run `.agents/skills/verify-dillonis-online/verify.cjs projects`. The command checks:
+Run `bun run verify projects`. The command checks:
 
 - **Initial selection and movement.** Open `/projects`. The **openchaos** button is pressed. Press `j`, then `k`, and check that selection goes to **rope-man** and back.
 - **Default link.** Press Enter and `o` in separate actions with **openchaos** selected. Each opens a new tab for `https://github.com/gpu004/openchaos`. Tab to **rope-man** without changing the selection. Enter now opens `https://github.com/gpu004/rope-man`.

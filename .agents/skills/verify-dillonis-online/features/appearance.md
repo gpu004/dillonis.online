@@ -17,7 +17,7 @@ The portfolio follows the browser's light or dark color preference. Home, Projec
 
 Preconditions: the project list still ends with **6666**. The run uses a fresh browser with reduced motion.
 
-Run `.agents/skills/verify-dillonis-online/verify.cjs appearance`. The driver checks light and dark at 1280 × 800 and 320 × 650.
+Run `bun run verify appearance`. The driver checks light and dark at 1280 × 800 and 320 × 650.
 
 - **Home and Keybinds.** Check the background color, the status line's bottom edge, and horizontal fit. Open **Keybinds**, check for horizontal overflow, and close it.
 - **Projects.** Check the background color. Press Shift+G and confirm that **6666** is pressed and fits between the top of the viewport and the status line. Check for horizontal overflow.

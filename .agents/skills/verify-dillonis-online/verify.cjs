@@ -1,38 +1,81 @@
 #!/usr/bin/env node
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { createRequire } = require('node:module');
-const { createServer: reservePort } = require('node:net');
+const { createServer } = require('node:http');
 const { tmpdir } = require('node:os');
-const { join, resolve } = require('node:path');
-const { pathToFileURL } = require('node:url');
+const path = require('node:path');
+const { gunzipSync } = require('node:zlib');
+const { chromium, devices } = require('playwright');
 
 const journeys = {
-	doctor: null,
-	navigation,
-	modes,
-	projects,
-	appearance,
-	'profile-links': profileLinks
+	navigation: {
+		about: 'Home, Projects, browser Back and the 404 page',
+		run: navigation
+	},
+	modes: {
+		about: 'NORMAL, INSERT and VISUAL modes and the Home Keybinds dialog',
+		run: modes
+	},
+	projects: {
+		about: 'Project selection, repository and demo links, Projects keybinds',
+		run: projects
+	},
+	'profile-links': {
+		about: 'Outbound profile links by Tab, click and shortcut',
+		run: profileLinks
+	},
+	appearance: {
+		about: 'Light and dark layout at 1280px and 320px, with screenshots',
+		run: appearance
+	},
+	analytics: {
+		about: 'One PostHog $pageview per page load and nothing else',
+		run: analytics
+	}
 };
-const [journey, appDir = '.'] = process.argv.slice(2);
-if (!Object.hasOwn(journeys, journey) || !process.env.PLAYWRIGHT_DIR) {
-	console.error(
-		'Set PLAYWRIGHT_DIR and run verify.cjs doctor|navigation|modes|projects|appearance|profile-links [app-dir]'
-	);
+
+const args = process.argv.slice(2);
+const usage = `Usage: bun run verify [journey...]
+
+Builds the production site and drives it in Chrome. Runs every journey by default.
+
+${Object.entries(journeys)
+	.map(([name, { about }]) => `  ${name.padEnd(15)}${about}`)
+	.join('\n')}`;
+if (args.includes('--help')) {
+	console.log(usage);
+	process.exit();
+}
+const unknown = args.filter((name) => !Object.hasOwn(journeys, name));
+if (unknown.length) {
+	console.error(`Unknown journey: ${unknown.join(', ')}\n\n${usage}`);
 	process.exit(2);
 }
+const names = args.length ? [...new Set(args)] : Object.keys(journeys);
 
-const root = fs.realpathSync(appDir);
-const evidenceRoot = resolve(
-	process.env.VERIFY_EVIDENCE_DIR || join(tmpdir(), 'dillonis-verify-evidence')
-);
+const posthog = { token: 'phc_test', host: 'https://ph.invalid' };
+// Tailwind resolves its config from the working directory.
+process.chdir(path.resolve(__dirname, '../../..'));
+const evidenceRoot = path.join(tmpdir(), 'dillonis-verify-evidence');
 fs.mkdirSync(evidenceRoot, { recursive: true });
-const evidence = fs.mkdtempSync(join(evidenceRoot, `${journey}-`));
+const evidence = fs.mkdtempSync(path.join(evidenceRoot, 'run-'));
 const log = (message) => {
-	fs.appendFileSync(join(evidence, 'run.log'), `${message}\n`);
+	fs.appendFileSync(path.join(evidence, 'run.log'), `${message}\n`);
 	console.log(message);
 };
+
+const failures = [];
+async function attempt(label, action) {
+	try {
+		await action();
+		return true;
+	} catch (error) {
+		log(`FAIL ${label}: ${error.stack}`);
+		failures.push(label);
+		process.exitCode = 1;
+		return false;
+	}
+}
 
 async function step(page, label, action) {
 	log(`ACTION ${label}`);
@@ -66,15 +109,27 @@ async function go(page, base, path) {
 	assert.equal(response?.status(), 200, `HTTP status at ${path}`);
 }
 
-async function doctor(page, base, vite, pageErrors) {
-	assert.equal(vite.httpServer.listening, true);
-	await go(page, base, '/');
-	assert.equal(await page.title(), 'Tushar Dahiya');
-	await page.getByText('software engineer', { exact: true }).waitFor();
-	await link(page, /Open Source Projects/).waitFor();
-	await status(page, 'NORMAL').waitFor();
-	assert.deepEqual(pageErrors, []);
-	log(`READY ${base} serves the portfolio home from this run's listener`);
+// The page restores focus when the dialog's close event fires, which is after the
+// dialog is hidden. Acting before then races with that focus change.
+async function closeDialog(dialog, action) {
+	const closed = await dialog.evaluateHandle((el) => ({
+		event: new Promise((done) => {
+			el.addEventListener('close', () => done(), { once: true });
+		})
+	}));
+	await action();
+	await closed.evaluate(({ event }) => event);
+	await dialog.waitFor({ state: 'hidden' });
+}
+
+async function openHome(page, base) {
+	await step(page, 'Open home', async () => {
+		await go(page, base, '/');
+		assert.equal(await page.title(), 'Tushar Dahiya');
+		await page.getByText('software engineer', { exact: true }).waitFor();
+		await link(page, /Open Source Projects/).waitFor();
+		await status(page, 'NORMAL').waitFor();
+	});
 }
 
 async function navigation(page, base) {
@@ -88,6 +143,7 @@ async function navigation(page, base) {
 		await page.waitForURL(`${base}/`);
 		await link(page, /Open Source Projects/).waitFor();
 	};
+	await openHome(page, base);
 	await step(page, 'Click Open Source Projects', async () => {
 		await link(page, /Open Source Projects/).click();
 		await atProjects();
@@ -124,7 +180,8 @@ async function navigation(page, base) {
 	});
 }
 
-async function modes(page) {
+async function modes(page, base) {
+	await openHome(page, base);
 	await step(page, 'Use j, j, k in NORMAL mode', async () => {
 		await press(page, 'j');
 		await page.locator('#github:focus').waitFor();
@@ -140,8 +197,7 @@ async function modes(page) {
 		await dialog.getByText('gop', { exact: true }).waitFor();
 		await page.keyboard.type('gop');
 		assert.equal(new URL(page.url()).pathname, '/');
-		await press(page, 'q');
-		await dialog.waitFor({ state: 'hidden' });
+		await closeDialog(dialog, () => press(page, 'q'));
 		await page.locator('#github:focus').waitFor();
 	});
 	await step(
@@ -154,8 +210,7 @@ async function modes(page) {
 			await keybindsButton.and(page.locator(':focus')).waitFor();
 			await press(page, 'Enter');
 			await dialog.waitFor();
-			await press(page, 'Escape');
-			await dialog.waitFor({ state: 'hidden' });
+			await closeDialog(dialog, () => press(page, 'Escape'));
 			await keybindsButton.and(page.locator(':focus')).waitFor();
 		}
 	);
@@ -264,19 +319,16 @@ async function projects(page, base) {
 			await press(page, '?');
 			await dialog.getByText('Ctrl+o', { exact: true }).waitFor();
 			await press(page, 'k');
-			await press(page, 'Enter');
-			await dialog.waitFor({ state: 'hidden' });
+			await closeDialog(dialog, () => press(page, 'Enter'));
 			await selected('6666');
 			const keybindsButton = page.getByRole('button', { name: 'Keybinds' });
 			await keybindsButton.click();
 			await dialog.waitFor();
-			await press(page, 'Escape');
-			await dialog.waitFor({ state: 'hidden' });
+			await closeDialog(dialog, () => press(page, 'Escape'));
 			await keybindsButton.and(page.locator(':focus')).waitFor();
 			await press(page, 'Enter');
 			await dialog.waitFor();
-			await press(page, 'Escape');
-			await dialog.waitFor({ state: 'hidden' });
+			await closeDialog(dialog, () => press(page, 'Escape'));
 		}
 	);
 	await step(page, 'Press Ctrl+o to return home from Projects', async () => {
@@ -289,7 +341,7 @@ async function projects(page, base) {
 const fits = (target) =>
 	target.evaluate((el) => el.scrollWidth <= el.clientWidth);
 
-async function appearance(page, base) {
+async function appearance(page, base, dir) {
 	const screen = page.locator('[data-mode]');
 	const statusLine = page.locator('#status-line');
 	for (const [colorScheme, background] of [
@@ -320,19 +372,18 @@ async function appearance(page, base) {
 						true
 					);
 					await page.screenshot({
-						path: join(evidence, `home-${colorScheme}-${width}.png`)
+						path: path.join(dir, `home-${colorScheme}-${width}.png`)
 					});
 					await page.getByRole('button', { name: /Keybinds/ }).click();
 					const dialog = page.getByRole('dialog', { name: 'Keybinds' });
 					await dialog.waitFor();
 					assert.equal(await fits(dialog), true);
 					await page.screenshot({
-						path: join(evidence, `keybinds-${colorScheme}-${width}.png`)
+						path: path.join(dir, `keybinds-${colorScheme}-${width}.png`)
 					});
-					await dialog
-						.getByRole('button', { name: 'Close', exact: true })
-						.click();
-					await dialog.waitFor({ state: 'hidden' });
+					await closeDialog(dialog, () =>
+						dialog.getByRole('button', { name: 'Close', exact: true }).click()
+					);
 				}
 			);
 			await step(
@@ -365,7 +416,7 @@ async function appearance(page, base) {
 					);
 					assert.equal(await fits(screen), true);
 					await page.screenshot({
-						path: join(evidence, `projects-${colorScheme}-${width}.png`)
+						path: path.join(dir, `projects-${colorScheme}-${width}.png`)
 					});
 				}
 			);
@@ -383,7 +434,8 @@ async function popupDestination(page, url, action) {
 	}
 }
 
-async function profileLinks(page) {
+async function profileLinks(page, base) {
+	await openHome(page, base);
 	const profiles = [
 		['github', 'ggh', 'https://github.com/gpu004'],
 		['twitter', 'gx', 'https://x.com/gpu004'],
@@ -417,140 +469,223 @@ async function profileLinks(page) {
 	});
 }
 
-async function localPort() {
-	const probe = reservePort();
-	return new Promise((resolve, reject) => {
-		probe.once('error', reject);
-		probe.listen(0, '127.0.0.1', () => {
-			const { port } = probe.address();
-			probe.close((error) => (error ? reject(error) : resolve(port)));
-		});
-	});
-}
-
-async function run() {
-	const scratch = fs.mkdtempSync(join(tmpdir(), 'dillonis-vite-'));
-	let vite, browser, context, page, tracing;
+function readEvents(request) {
+	const { origin, pathname } = new URL(request.url());
+	const target = `${request.method()} ${origin}${pathname}`;
 	try {
-		const fromApp = createRequire(join(root, 'package.json'));
-		const { createServer, version } = await import(
-			pathToFileURL(fromApp.resolve('vite')).href
-		);
-		const fromTools = createRequire(
-			resolve(process.env.PLAYWRIGHT_DIR, 'package.json')
-		);
-		const { chromium } = fromTools('playwright');
-		process.chdir(root);
-		log(
-			`SOURCE ${root}, package ${fromApp('./package.json').version}, Vite ${version}, Node ${process.version}`
-		);
-		vite = await createServer({
-			root,
-			cacheDir: scratch,
-			server: {
-				host: '127.0.0.1',
-				port: await localPort(),
-				strictPort: true,
-				hmr: false
-			}
-		});
-		await vite.listen();
-		const base = `http://127.0.0.1:${vite.httpServer.address().port}`;
-		log(`LISTEN ${base} (PID ${process.pid})`);
-		log(`CACHE ${scratch}`);
-		const channel = process.env.VERIFY_BROWSER_CHANNEL;
-		browser = await chromium.launch(channel ? { channel } : {});
-		log(`BROWSER ${channel || 'Playwright Chromium'} ${browser.version()}`);
-		context = await browser.newContext({
-			viewport: { width: 1280, height: 800 },
-			reducedMotion: 'reduce',
-			serviceWorkers: 'block'
-		});
-		await context.route('**/*', (route) => {
-			const request = route.request();
-			if (new URL(request.url()).origin === base) {
-				return route.continue();
-			}
-			log(`BLOCK EXTERNAL ${request.method()} ${request.url()}`);
-			if (
-				['profile-links', 'projects'].includes(journey) &&
-				request.isNavigationRequest()
-			) {
-				return route.fulfill({
-					contentType: 'text/plain',
-					body: 'External destination blocked by local verification'
-				});
-			}
-			return route.abort();
-		});
-		await context.tracing.start({ screenshots: true, snapshots: true });
-		tracing = true;
-		page = await context.newPage();
-		page.setDefaultTimeout(12_000);
-		page.setDefaultNavigationTimeout(30_000);
-		const pageErrors = [];
-		const recordError = (message) => {
-			pageErrors.push(message);
-			log(`PAGE ERROR ${message}`);
-		};
-		page.on('pageerror', (error) => recordError(error.message));
-		page.on('response', (response) => {
-			if (
-				response.status() >= 400 &&
-				new URL(response.url()).origin === base &&
-				['script', 'stylesheet'].includes(response.request().resourceType())
-			) {
-				recordError(`HTTP ${response.status()} ${response.url()}`);
-			}
-		});
-		await doctor(page, base, vite, pageErrors);
-		await journeys[journey]?.(page, base);
-		assert.deepEqual(pageErrors, []);
-	} catch (error) {
-		log(`FAIL ${journey}: ${error.stack}`);
-		process.exitCode = 1;
-	} finally {
-		try {
-			if (page) {
-				try {
-					fs.writeFileSync(
-						join(evidence, 'final.aria.txt'),
-						await page.locator('body').ariaSnapshot()
-					);
-					await page.screenshot({
-						path: join(evidence, 'final.png'),
-						timeout: 5000
-					});
-				} finally {
-					if (tracing) {
-						await context.tracing.stop({ path: join(evidence, 'trace.zip') });
-					}
-				}
-			}
-		} finally {
-			try {
-				await browser?.close();
-			} finally {
-				try {
-					vite?.httpServer.closeAllConnections();
-					await vite?.close();
-				} finally {
-					fs.rmSync(scratch, { recursive: true, force: true });
-				}
-			}
-		}
+		const body = request.postDataBuffer();
+		const gzipped = body[0] === 0x1f && body[1] === 0x8b;
+		const json = JSON.parse(String(gzipped ? gunzipSync(body) : body));
+		return json.batch.map(({ event, properties }) => ({
+			target,
+			token: json.api_key,
+			event,
+			url: properties.$current_url
+		}));
+	} catch {
+		return [{ target, event: 'unreadable' }];
 	}
 }
 
-log(`EVIDENCE ${evidence}`);
-run()
-	.then(() => {
-		log('CLEANUP browser and server closed');
-		if (!process.exitCode) {
-			log(`PASS ${journey}`);
+async function analytics(page, base) {
+	const requests = [];
+	page.on('request', (request) => {
+		if (new URL(request.url()).origin !== base) {
+			requests.push(request);
 		}
-	})
-	.catch((/** @type {unknown} */ error) => {
-		log(`FAIL cleanup: ${error.stack}`);
-		process.exitCode = 1;
 	});
+	const paths = ['/', '/projects'];
+	for (const path of paths) {
+		await step(page, `Load ${path} and wait for its $pageview`, () =>
+			Promise.all([
+				page.waitForRequest((request) =>
+					request.url().startsWith(`${posthog.host}/e/`)
+				),
+				go(page, base, path)
+			])
+		);
+		// PostHog sends its queue on pagehide. Playwright can miss requests from a
+		// page that is really closing, so fire the event early. The marker request
+		// follows everything PostHog had left to send.
+		await step(page, 'Flush the PostHog queue', () =>
+			Promise.all([
+				page.waitForRequest(`${base}/flushed`),
+				page.evaluate(() => {
+					window.dispatchEvent(new PageTransitionEvent('pagehide'));
+					navigator.sendBeacon('/flushed');
+				})
+			])
+		);
+	}
+	await step(page, 'Check that nothing else was sent', () => {
+		const events = requests.flatMap(readEvents);
+		log(`SENT ${JSON.stringify(events)}`);
+		assert.deepEqual(
+			events,
+			paths.map((path) => ({
+				target: `POST ${posthog.host}/e/`,
+				token: posthog.token,
+				event: '$pageview',
+				url: `${base}${path}`
+			}))
+		);
+	});
+}
+
+async function launchChrome() {
+	const channel = process.env.VERIFY_BROWSER_CHANNEL || 'chrome';
+	try {
+		const browser = await chromium.launch({
+			channel,
+			// PostHog drops events when navigator.webdriver is set.
+			args: ['--disable-blink-features=AutomationControlled']
+		});
+		log(`BROWSER ${channel} ${browser.version()}`);
+		return browser;
+	} catch (error) {
+		throw new Error(
+			`Could not start the "${channel}" browser. Install Google Chrome, or run "bunx playwright install chromium" and set VERIFY_BROWSER_CHANNEL=chromium.\n${error.message}`,
+			{ cause: error }
+		);
+	}
+}
+
+async function build(outDir) {
+	Object.assign(process.env, {
+		NODE_ENV: 'production',
+		VITE_POSTHOG_PROJECT_TOKEN: posthog.token,
+		VITE_POSTHOG_HOST: posthog.host,
+		VITE_VERCEL_ENV: ''
+	});
+	const { createBuilder, version } = await import('vite');
+	log(
+		`BUILD ${process.cwd()} to ${outDir}, Vite ${version}, Node ${process.version}`
+	);
+	const builder = await createBuilder(
+		{ logLevel: 'warn', build: { outDir, emptyOutDir: true } },
+		null
+	);
+	await builder.buildApp();
+}
+
+const contentTypes = {
+	'.css': 'text/css',
+	'.html': 'text/html; charset=utf-8',
+	'.js': 'text/javascript',
+	'.png': 'image/png',
+	'.svg': 'image/svg+xml',
+	'.woff': 'font/woff',
+	'.woff2': 'font/woff2'
+};
+
+// Matches Vercel and Cloudflare Pages, unlike `vite preview`: /projects serves
+// projects.html, and an unknown path serves 404.html with status 404.
+async function serve(site) {
+	const find = (name) => {
+		const file = path.join(site, name);
+		return fs.statSync(file, { throwIfNoEntry: false })?.isFile() && file;
+	};
+	const server = createServer((request, response) => {
+		const { pathname } = new URL(request.url, 'http://localhost');
+		const found =
+			find(pathname === '/' ? 'index.html' : pathname) ||
+			find(`${pathname}.html`);
+		const file = found || find('404.html');
+		response.writeHead(found ? 200 : 404, {
+			'content-type': contentTypes[path.extname(file || '')] ?? 'text/plain'
+		});
+		response.end(file ? fs.readFileSync(file) : '');
+	});
+	await new Promise((listening, reject) => {
+		server.once('error', reject);
+		server.listen(0, '127.0.0.1', listening);
+	});
+	return server;
+}
+
+async function drive(browser, base, name) {
+	log(`JOURNEY ${name}`);
+	const dir = path.join(evidence, name);
+	fs.mkdirSync(dir);
+	const context = await browser.newContext({
+		viewport: { width: 1280, height: 800 },
+		reducedMotion: 'reduce',
+		serviceWorkers: 'block',
+		// PostHog drops events from HeadlessChrome.
+		userAgent: devices['Desktop Chrome'].userAgent
+	});
+	await context.route('**/*', (route) => {
+		const request = route.request();
+		if (new URL(request.url()).origin === base) {
+			return route.continue();
+		}
+		log(`BLOCK EXTERNAL ${request.method()} ${request.url()}`);
+		// An empty success keeps popups on their URL and stops PostHog retrying.
+		return route.fulfill({ contentType: 'text/plain', body: '' });
+	});
+	await context.tracing.start({ screenshots: true, snapshots: true });
+	const page = await context.newPage();
+	page.setDefaultTimeout(12_000);
+	page.setDefaultNavigationTimeout(30_000);
+	const pageErrors = [];
+	const recordError = (message) => {
+		pageErrors.push(message);
+		log(`PAGE ERROR ${message}`);
+	};
+	page.on('pageerror', (error) => recordError(error.message));
+	page.on('response', (response) => {
+		if (
+			response.status() >= 400 &&
+			new URL(response.url()).origin === base &&
+			['script', 'stylesheet'].includes(response.request().resourceType())
+		) {
+			recordError(`HTTP ${response.status()} ${response.url()}`);
+		}
+	});
+	const passed = await attempt(name, async () => {
+		await journeys[name].run(page, base, dir);
+		assert.deepEqual(pageErrors, []);
+	});
+	await attempt(`${name} snapshot`, async () => {
+		fs.writeFileSync(
+			path.join(dir, 'final.aria.txt'),
+			await page.locator('body').ariaSnapshot()
+		);
+		await page.screenshot({ path: path.join(dir, 'final.png'), timeout: 5000 });
+	});
+	await attempt(`${name} trace`, () =>
+		context.tracing.stop({ path: path.join(dir, 'trace.zip') })
+	);
+	await context.close();
+	if (passed) {
+		log(`PASS ${name}`);
+	}
+}
+
+async function run() {
+	const site = fs.mkdtempSync(path.join(tmpdir(), 'dillonis-verify-build-'));
+	// Playwright exits the process on Ctrl+C, which skips finally blocks.
+	process.on('exit', () => fs.rmSync(site, { recursive: true, force: true }));
+	let browser, server;
+	try {
+		browser = await launchChrome();
+		await build(site);
+		server = await serve(site);
+		const base = `http://127.0.0.1:${server.address().port}`;
+		log(`LISTEN ${base} (PID ${process.pid})`);
+		for (const name of names) {
+			await drive(browser, base, name);
+		}
+	} finally {
+		server?.close();
+		server?.closeAllConnections();
+		await browser?.close();
+	}
+}
+
+void attempt('run', run).then(() => {
+	log(
+		`${failures.length ? 'FAIL' : 'PASS'} ${(failures.length ? failures : names).join(', ')}`
+	);
+	log(`EVIDENCE ${evidence}`);
+});

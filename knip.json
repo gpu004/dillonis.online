@@ -1,9 +1,5 @@
 {
 	"$schema": "./node_modules/knip/schema.json",
-	"entry": [
-		"src/server.ts",
-		"tests/bombadil.ts",
-		".agents/skills/verify-dillonis-online/verify.cjs"
-	],
+	"entry": ["src/server.ts", "tests/bombadil.ts"],
 	"ignoreDependencies": ["lucide-static"]
 }

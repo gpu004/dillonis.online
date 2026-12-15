@@ -7,6 +7,7 @@ export default defineConfig({
 	env: cloudflare.env,
 	ignorePatterns: [
 		...cloudflare.ignorePatterns,
+		'.claude',
 		'.svelte-kit',
 		'build',
 		'dist',

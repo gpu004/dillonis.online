@@ -1,0 +1,45 @@
+name: Scheduled Bombadil Test
+
+on:
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bombadil-scheduled
+  cancel-in-progress: true
+
+jobs:
+  bombadil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Run Bombadil browser test (3m)
+        run: |
+          bun run preview -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/preview.log 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          curl --retry 30 --retry-all-errors --retry-delay 1 --silent --fail http://127.0.0.1:4173 >/dev/null
+          bunx bombadil browser test --headless --no-sandbox --exit-on-violation --time-limit 3m --output-path /tmp/bombadil-trace.bin --output-path-overwrite http://127.0.0.1:4173 tests/bombadil.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: bombadil-scheduled-trace
+          path: /tmp/bombadil-trace.bin
+          if-no-files-found: ignore
+          retention-days: 7

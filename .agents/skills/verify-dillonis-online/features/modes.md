@@ -20,9 +20,9 @@ Visitors can move keyboard focus through the home menu, including the **Keybinds
 
 Preconditions: start at `/` in **NORMAL** with no link focused.
 
-Run `.agents/skills/verify-dillonis-online/verify.cjs modes`. The command checks:
+Run `bun run verify modes`. The command checks:
 
-- **Focus.** Press `j`, `j`, then `k`. Focus moves to **GitHub**, **X (Twitter)**, then **GitHub**.
+- **Focus.** Press `j`, `j`, then `k`. Focus moves to **GitHub**, **𝕏 dot com, the everything app™**, then **GitHub**.
 - **Keybinds focus.** Move past **Contact Me** to the **Keybinds** button with `j`. See [Keybinds help](keybinds.md) for the dialog checks in the same run.
 - **Mode changes.** Enter **INSERT** with `i` and try Escape, `n`, and `jj` in separate rounds. Each round ends in **NORMAL**. Repeat in **VISUAL** with Escape and `jj`.
 - **Edit.** Type `go` and confirm **INSERT**. Press Backspace and type `op`. The **Projects** page opens and the mode returns to **NORMAL**.
