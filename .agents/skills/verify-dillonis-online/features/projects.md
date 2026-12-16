@@ -22,15 +22,15 @@ Preconditions: the project list contains `openchaos`, `rope-man`, `1millionspher
 Run `bun run verify projects`. The command checks:
 
 - **Initial selection and movement.** Open `/projects`. The **openchaos** button is pressed. Press `j`, then `k`, and check that selection goes to **rope-man** and back.
-- **Default link.** Press Enter and `o` in separate actions with **openchaos** selected. Each opens a new tab for `https://github.com/gpu004/openchaos`. Tab to **rope-man** without changing the selection. Enter now opens `https://github.com/gpu004/rope-man`.
-- **Click and jump.** Click the **1millionspheres** button. It becomes pressed. Type `gg`. Selection returns to **openchaos**. After the direct link checks, press Shift+G and confirm **6666** is pressed.
+- **Default link.** Press Enter and `o` in separate actions with **openchaos** selected. Each opens a new tab for `https://github.com/gpu004/openchaos`. Tab to **rope-man** without changing the selection. Enter now opens `https://github.com/gpu004/rope-man`, and **openchaos** stays selected.
+- **Click and jump.** Click the **1millionspheres** button. It becomes pressed. Type `gg`. Selection returns to **openchaos**. After the direct link checks, press Shift+G and confirm **6666** is pressed. Type `gxg` and confirm that the selection stays there.
 - **Direct links.** Click **GitHub** and **Demo** in the **1millionspheres** row. Check the corresponding `POPUP` URLs in the log.
 - **Keybinds and return.** Open **Keybinds** with `?` or the status-line button. Project shortcuts do not change selection while the dialog is open. After closing it, press Ctrl+o to return home.
 
 ## Gotchas
 
 - Focus and selection are different. Enter follows a focused link normally. The first Enter check starts with neither a button nor a link focused.
-- Press `gg` as a pair less than 500 ms apart. After the run returns home, use the trace to inspect **6666**'s pressed state.
+- Press `gg` as a pair less than 500 ms apart, with no other key between. After the run returns home, use the trace to inspect **6666**'s pressed state.
 - Several rows have a **GitHub** link. Scope the click to the intended row.
 - If a required project or link is missing, report that failure. A different project does not prove the requested journey.
 - Popup proof does not report whether GitHub or the demo is online.

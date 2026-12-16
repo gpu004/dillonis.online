@@ -2,12 +2,12 @@ import '@fontsource/jetbrains-mono/latin-400.css';
 import '@fontsource/jetbrains-mono/latin-600.css';
 import { inject } from '@vercel/analytics';
 import { injectSpeedInsights } from '@vercel/speed-insights';
+import type { Effect, Focus, Input, Step } from './keys';
+import { homeStart, projectsStart, stepHome, stepProjects } from './keys';
 import { homePath, menu, projectsPath } from './menu-data';
 import { startPostHog } from './posthog';
 import { projects } from './project-data';
 import './app.css';
-
-type Mode = 'NORMAL' | 'INSERT' | 'VISUAL';
 
 function isEditable(target: EventTarget | null): boolean {
 	if (!target || typeof target !== 'object') {
@@ -30,35 +30,27 @@ function openExternal(href: string) {
 	window.open(href, '_blank', 'noopener,noreferrer');
 }
 
+/** Rewriting unchanged text would clear a visitor's selection of it. */
+function setText(element: Element | null, text: string) {
+	if (element && element.textContent !== text) {
+		element.textContent = text;
+	}
+}
+
 function initKeybinds() {
 	const dialog = document.querySelector<HTMLDialogElement>('dialog.keybinds');
 	if (!dialog) {
 		return null;
 	}
 
-	let previousFocus: HTMLElement | null = null;
-
-	const open = (trigger?: HTMLElement | null) => {
-		if (dialog.open) {
-			return;
-		}
-		const active = trigger ?? document.querySelector<HTMLElement>(':focus');
-		previousFocus = active && active !== document.body ? active : null;
+	const open = () => {
 		dialog.showModal();
 	};
 
+	// The browser focuses the previously focused element again.
 	const close = () => {
-		if (dialog.open) {
-			dialog.close();
-		}
+		dialog.close();
 	};
-
-	dialog.addEventListener('close', () => {
-		if (previousFocus?.isConnected) {
-			previousFocus.focus();
-		}
-		previousFocus = null;
-	});
 
 	dialog.querySelector('button')?.addEventListener('click', close);
 
@@ -66,7 +58,9 @@ function initKeybinds() {
 		'button[aria-haspopup="dialog"]'
 	)) {
 		trigger.addEventListener('click', () => {
-			open(trigger);
+			// Safari does not focus a clicked button.
+			trigger.focus();
+			open();
 		});
 	}
 
@@ -77,188 +71,127 @@ function initKeybinds() {
 	};
 }
 
+/** Feeds key presses to a page's step function and renders each new state. */
+function runKeys<State>(
+	keybinds: ReturnType<typeof initKeybinds>,
+	page: {
+		items: Array<HTMLElement>;
+		start: State;
+		step: (state: State, input: Input) => Step<State>;
+		open: (index: number) => void;
+		render: (state: State, focus: Focus) => void;
+	}
+) {
+	const positions = new Map<Element, number>(
+		page.items.map((item, index) => [item, index])
+	);
+	let state = page.start;
+
+	const readFocus = (): Focus => {
+		const active = document.activeElement;
+		if (!active || active === document.body) {
+			return null;
+		}
+		return positions.get(active) ?? 'other';
+	};
+
+	const update = (next: State) => {
+		state = next;
+		// The dialog holds focus while it is open, so the page keeps its position.
+		if (!keybinds?.isOpen()) {
+			page.render(state, readFocus());
+		}
+	};
+
+	const perform = (effect: Effect) => {
+		switch (effect.type) {
+			case 'focus':
+				page.items[effect.index]?.focus();
+				break;
+			case 'blur':
+				page.items[effect.index]?.blur();
+				break;
+			case 'open':
+				page.open(effect.index);
+				break;
+			case 'openKeybinds':
+				keybinds?.open();
+				break;
+			case 'closeKeybinds':
+				keybinds?.close();
+				break;
+			case 'goHome':
+				window.location.assign(homePath);
+				break;
+		}
+	};
+
+	document.addEventListener('keydown', (event) => {
+		const next = page.step(state, {
+			event,
+			editable: isEditable(event.target),
+			dialogOpen: keybinds?.isOpen() ?? false,
+			focus: readFocus(),
+			now: Date.now()
+		});
+		if (next.handled) {
+			event.preventDefault();
+		}
+		update(next.state);
+		if (next.effect) {
+			perform(next.effect);
+		}
+	});
+
+	for (const type of ['focusin', 'focusout']) {
+		document.addEventListener(type, () => {
+			update(state);
+		});
+	}
+
+	return update;
+}
+
 function initHome(keybinds: ReturnType<typeof initKeybinds>) {
 	const screen = document.querySelector<HTMLElement>('[data-mode]');
 	const statusLine = document.querySelector('#status-line');
 	const modeEl = statusLine?.firstElementChild ?? null;
 	const lineEl = statusLine?.lastElementChild ?? null;
-	const menuItems = Array.from(
-		document.querySelectorAll<HTMLElement>('#main > ul > li > :is(a, button)')
-	);
+	const shortcuts = menu.map(({ keys }) => keys);
 	const shortcutSpans = menu.map(({ id }) =>
 		Array.from(document.querySelectorAll<HTMLSpanElement>(`#${id} kbd span`))
 	);
 
-	let mode: Mode = 'NORMAL';
-	let menuIndex: number | null = null;
-	let sequence = '';
-	let lastJ: number | null = null;
-
-	const render = () => {
-		if (screen) {
-			screen.setAttribute('data-mode', mode);
-		}
-		if (modeEl) {
-			modeEl.textContent = mode;
-		}
-		if (lineEl) {
-			lineEl.textContent = `${mode === 'NORMAL' && menuIndex !== null ? menuIndex + 1 : 1}:1`;
-		}
-		for (let i = 0; i < menu.length; i++) {
-			const keys = menu[i].keys;
-			const spans = shortcutSpans[i];
-			for (let pos = 0; pos < spans.length; pos++) {
-				const matched = pos < sequence.length && keys[pos] === sequence[pos];
-				spans[pos].classList.toggle('bg-ctp-subtext0', matched);
-				spans[pos].classList.toggle('text-ctp-base', matched);
-			}
-		}
-	};
-
-	const setMode = (nextMode: Mode, nextSequence: string) => {
-		mode = nextMode;
-		sequence = nextSequence;
-		lastJ = null;
-		render();
-		if (menuIndex !== null) {
-			if (mode === 'NORMAL') {
-				menuItems[menuIndex]?.focus();
+	runKeys(keybinds, {
+		items: Array.from(
+			document.querySelectorAll<HTMLElement>('#main > ul > li > :is(a, button)')
+		),
+		start: homeStart,
+		step: (state, input) => stepHome(shortcuts, state, input),
+		open: (index) => {
+			const { href } = menu[index];
+			if (href === projectsPath) {
+				window.location.assign(projectsPath);
 			} else {
-				menuItems[menuIndex]?.blur();
+				openExternal(href);
 			}
-		}
-	};
-
-	for (let index = 0; index < menuItems.length; index++) {
-		menuItems[index].addEventListener('focus', () => {
-			menuIndex = index;
-			render();
-		});
-	}
-
-	document.addEventListener('keydown', (event) => {
-		if (
-			event.altKey ||
-			event.metaKey ||
-			event.isComposing ||
-			event.defaultPrevented ||
-			isEditable(event.target)
-		) {
-			return;
-		}
-
-		const { key, repeat, ctrlKey } = event;
-
-		if (keybinds?.isOpen()) {
-			if (!ctrlKey && !repeat && (key === 'q' || key === '?')) {
-				event.preventDefault();
-				keybinds.close();
-			}
-			return;
-		}
-
-		if (ctrlKey) {
-			return;
-		}
-
-		if (key === '?') {
-			if (!repeat) {
-				event.preventDefault();
-				lastJ = null;
-				keybinds?.open();
-			}
-			return;
-		}
-
-		const pressed = key.toLowerCase();
-
-		if (mode !== 'NORMAL') {
-			if (key === 'Escape' || (mode === 'INSERT' && pressed === 'n')) {
-				event.preventDefault();
-				setMode('NORMAL', '');
-				return;
-			}
-			if (key === 'j' && !repeat) {
-				event.preventDefault();
-				const now = Date.now();
-				if (lastJ === null || now - lastJ >= 200) {
-					lastJ = now;
-				} else {
-					mode = 'NORMAL';
-					sequence = '';
-					lastJ = null;
-					menuIndex = null;
-					render();
+		},
+		render: ({ mode, sequence }, focus) => {
+			screen?.setAttribute('data-mode', mode);
+			setText(modeEl, mode);
+			setText(
+				lineEl,
+				`${mode === 'NORMAL' && typeof focus === 'number' ? focus + 1 : 1}:1`
+			);
+			for (let i = 0; i < shortcuts.length; i++) {
+				const keys = shortcuts[i];
+				const spans = shortcutSpans[i];
+				for (let pos = 0; pos < spans.length; pos++) {
+					const matched = pos < sequence.length && keys[pos] === sequence[pos];
+					spans[pos].classList.toggle('bg-ctp-subtext0', matched);
+					spans[pos].classList.toggle('text-ctp-base', matched);
 				}
-				return;
 			}
-		}
-
-		if (mode === 'INSERT') {
-			if (key === 'Tab') {
-				return;
-			}
-			event.preventDefault();
-			if (key === 'Backspace') {
-				sequence = sequence.slice(0, -1);
-				render();
-				return;
-			}
-			const next = sequence + pressed;
-			const match = menu.find((item) => item.keys === next);
-			if (match) {
-				mode = 'NORMAL';
-				sequence = '';
-				lastJ = null;
-				menuIndex = null;
-				render();
-				if (match.href === projectsPath) {
-					window.location.assign(projectsPath);
-				} else {
-					openExternal(match.href);
-				}
-				return;
-			}
-			if (menu.some((item) => item.keys.startsWith(next))) {
-				sequence = next;
-				render();
-			}
-			return;
-		}
-
-		if (mode !== 'NORMAL') {
-			return;
-		}
-
-		if (key === 'j' || key === 'k') {
-			event.preventDefault();
-			menuIndex =
-				menuIndex === null
-					? 0
-					: Math.max(
-							0,
-							Math.min(menu.length, menuIndex + (key === 'j' ? 1 : -1))
-						);
-			render();
-			menuItems[menuIndex]?.focus();
-			return;
-		}
-
-		if (key === 'i') {
-			event.preventDefault();
-			setMode('INSERT', '');
-			return;
-		}
-
-		if (pressed === 'v') {
-			event.preventDefault();
-			setMode('VISUAL', '');
-			return;
-		}
-
-		if (menu.some((item) => item.keys.startsWith(pressed))) {
-			event.preventDefault();
-			setMode('INSERT', pressed);
 		}
 	});
 }
@@ -272,124 +205,40 @@ function initProjects(keybinds: ReturnType<typeof initKeybinds>) {
 		(row) => row?.querySelector<HTMLElement>(':scope > div') ?? null
 	);
 
-	let selected = 0;
-	let lastG: number | null = null;
+	let shown = projectsStart.selected;
 
-	const select = (index: number) => {
-		const changed = index !== selected;
-		selected = index;
-		lastG = null;
-		for (let i = 0; i < buttons.length; i++) {
-			const active = i === selected;
-			buttons[i].setAttribute('aria-pressed', String(active));
-			rows[i]?.classList.toggle('bg-ctp-surface0', active);
-			rows[i]?.classList.toggle('hover:bg-ctp-surface0/50', !active);
-			borders[i]?.classList.toggle('border-mode-color', active);
-			borders[i]?.classList.toggle('border-transparent', !active);
-		}
-		if (changed) {
+	const update = runKeys(keybinds, {
+		items: buttons,
+		start: projectsStart,
+		step: (state, input) => stepProjects(projects.length, state, input),
+		open: (index) => {
+			const href = projects[index]?.links[0]?.url;
+			if (href) {
+				openExternal(href);
+			}
+		},
+		render: ({ selected }) => {
+			if (selected === shown) {
+				return;
+			}
+			shown = selected;
+			for (let i = 0; i < buttons.length; i++) {
+				const active = i === selected;
+				buttons[i].setAttribute('aria-pressed', String(active));
+				rows[i]?.classList.toggle('bg-ctp-surface0', active);
+				rows[i]?.classList.toggle('hover:bg-ctp-surface0/50', !active);
+				borders[i]?.classList.toggle('border-mode-color', active);
+				borders[i]?.classList.toggle('border-transparent', !active);
+			}
 			rows[selected]?.scrollIntoView({ block: 'nearest' });
 		}
-	};
-
-	const openProject = (index: number) => {
-		lastG = null;
-		const href = projects[index]?.links[0]?.url;
-		if (href) {
-			openExternal(href);
-		}
-	};
+	});
 
 	for (let index = 0; index < buttons.length; index++) {
 		buttons[index].addEventListener('click', () => {
-			select(index);
+			update({ ...projectsStart, selected: index });
 		});
 	}
-
-	document.addEventListener('keydown', (event) => {
-		if (
-			event.altKey ||
-			event.metaKey ||
-			event.isComposing ||
-			event.defaultPrevented ||
-			isEditable(event.target)
-		) {
-			return;
-		}
-
-		const { key, repeat, ctrlKey } = event;
-
-		if (keybinds?.isOpen()) {
-			if (!ctrlKey && !repeat && (key === 'q' || key === '?')) {
-				event.preventDefault();
-				keybinds.close();
-			}
-			return;
-		}
-
-		if (ctrlKey) {
-			if (key === 'o' && !repeat) {
-				event.preventDefault();
-				window.location.assign(homePath);
-			}
-			return;
-		}
-
-		if (key === '?') {
-			if (!repeat) {
-				event.preventDefault();
-				keybinds?.open();
-			}
-			return;
-		}
-
-		if (key === 'j') {
-			event.preventDefault();
-			select(Math.min(selected + 1, projects.length - 1));
-			return;
-		}
-
-		if (key === 'k') {
-			event.preventDefault();
-			select(Math.max(selected - 1, 0));
-			return;
-		}
-
-		if (key === 'G') {
-			event.preventDefault();
-			select(projects.length - 1);
-			return;
-		}
-
-		if (key === 'g' && !repeat) {
-			event.preventDefault();
-			const now = Date.now();
-			if (lastG === null || now - lastG >= 500) {
-				lastG = now;
-			} else {
-				select(0);
-			}
-			return;
-		}
-
-		if (key === 'o') {
-			event.preventDefault();
-			openProject(selected);
-			return;
-		}
-
-		if (key === 'Enter') {
-			const active = document.activeElement;
-			const indexAttr = active?.getAttribute('data-project-index');
-			if (typeof indexAttr === 'string') {
-				event.preventDefault();
-				openProject(Number(indexAttr));
-			} else if (!active || active === document.body) {
-				event.preventDefault();
-				openProject(selected);
-			}
-		}
-	});
 }
 
 const keybinds = initKeybinds();

@@ -18,7 +18,7 @@ bun run preview
 
 ## Deploy to Cloudflare Pages
 
-GitHub Actions deploys pushes to `main` to [dahiya.pages.dev](https://dahiya.pages.dev/) once lint, type checks, `bun run verify`, and `bun run test:browser` pass. A daily scheduled workflow also runs a 3-minute Bombadil pass. The deploy workflow uses the `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` repository secrets.
+GitHub Actions deploys pushes to `main` to [dahiya.pages.dev](https://dahiya.pages.dev/) once lint, type checks, `bun run test`, `bun run verify`, and `bun run test:browser` pass. A daily scheduled workflow also runs a 3-minute Bombadil pass. The deploy workflow uses the `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` repository secrets.
 
 To deploy manually, sign in with `bunx wrangler login` if needed, then run:
 

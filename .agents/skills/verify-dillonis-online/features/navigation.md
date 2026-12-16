@@ -21,7 +21,7 @@ Preconditions: the browser starts in **NORMAL** on the local home page.
 
 Run `bun run verify navigation`. The command checks:
 
-- **Menu entry.** Click **Open Source Projects**, then use **← home**. Reopen projects with Tab and Enter, return with Back, then type `gop`. Each entry shows the **Projects** heading on `/projects`.
+- **Menu entry.** Click **Open Source Projects**, then use **← home**. Reopen projects with Tab and Enter and return with Back. Click the link again in **INSERT**, return with Back, and leave with `jj`. The link still has focus, so `j` moves to **Contact Me**. Then type `gop`. Each entry shows the **Projects** heading on `/projects`.
 - **Recovery.** Load `/verify-page-not-found`. Require HTTP 404, **Page not found**, and a **← home** link that returns to the menu.
 - **Direct entry.** Load `/projects`. Require HTTP 200 and the **Projects** heading. Look for that heading and **← home** in the final accessibility snapshot.
 

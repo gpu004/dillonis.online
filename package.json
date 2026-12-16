@@ -12,6 +12,7 @@
 		"lint": "oxlint --deny-warnings && oxfmt --check && knip",
 		"lint:fix": "oxlint --fix",
 		"format": "oxfmt",
+		"test": "node --test \"tests/*.test.ts\"",
 		"test:browser": "bombadil browser test --headless --exit-on-violation --time-limit 30s http://127.0.0.1:4173 tests/bombadil.ts",
 		"verify": "node .agents/skills/verify-dillonis-online/verify.cjs"
 	},
@@ -30,6 +31,7 @@
 		"@types/node": "^24.0.0",
 		"autoprefixer": "^10.4.21",
 		"effect": "4.1.6",
+		"fast-check": "4.11.0",
 		"knip": "6.49.0",
 		"oxfmt": "^0.52.0",
 		"oxlint": "^1.94.0",

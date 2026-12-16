@@ -84,8 +84,8 @@ async function step(page, label, action) {
 }
 
 const link = (page, name) => page.getByRole('link', { name });
-const status = (page, mode) =>
-	page.locator('#status-line').getByText(mode, { exact: true });
+const status = (page, text) =>
+	page.locator('#status-line').getByText(text, { exact: true });
 const press = (page, keys) => page.keyboard.press(keys);
 
 async function tabTo(page, target) {
@@ -109,8 +109,8 @@ async function go(page, base, path) {
 	assert.equal(response?.status(), 200, `HTTP status at ${path}`);
 }
 
-// The page restores focus when the dialog's close event fires, which is after the
-// dialog is hidden. Acting before then races with that focus change.
+// The close event fires after the dialog is hidden. Waiting for it catches a page
+// that moves focus late.
 async function closeDialog(dialog, action) {
 	const state = await dialog.evaluateHandle((el) => {
 		const seen = { closed: false };
@@ -141,7 +141,8 @@ async function navigation(page, base) {
 		assert.equal(await page.title(), 'Projects · Tushar Dahiya');
 	};
 	const atHome = async () => {
-		await page.waitForURL(`${base}/`);
+		// Back restores the live page, so no load event follows it.
+		await page.waitForURL(`${base}/`, { waitUntil: 'commit' });
 		await link(page, /Open Source Projects/).waitFor();
 	};
 	await openHome(page, base);
@@ -159,9 +160,25 @@ async function navigation(page, base) {
 		await atProjects();
 	});
 	await step(page, 'Use browser Back', async () => {
-		await page.goBack();
+		await page.goBack({ waitUntil: 'commit' });
 		await atHome();
 	});
+	await step(
+		page,
+		'Open projects from INSERT, go Back, and move on after jj',
+		async () => {
+			await press(page, 'i');
+			await link(page, /Open Source Projects/).click();
+			await atProjects();
+			await page.goBack({ waitUntil: 'commit' });
+			await atHome();
+			await page.locator('#projects:focus').waitFor();
+			await page.keyboard.type('jj');
+			await status(page, 'NORMAL').waitFor();
+			await press(page, 'j');
+			await page.locator('#email:focus').waitFor();
+		}
+	);
 	await step(page, 'Type g, o, p on home', async () => {
 		await page.keyboard.type('gop');
 		await atProjects();
@@ -184,12 +201,27 @@ async function navigation(page, base) {
 
 async function modes(page, base) {
 	await openHome(page, base);
+	await step(page, 'Select the mode text and press Shift', async () => {
+		const selection = () => page.evaluate(() => String(getSelection()).trim());
+		await status(page, 'NORMAL').dblclick();
+		assert.equal(await selection(), 'NORMAL');
+		await press(page, 'Shift');
+		assert.equal(await selection(), 'NORMAL');
+	});
 	await step(page, 'Use j, j, k in NORMAL mode', async () => {
 		await press(page, 'j');
 		await page.locator('#github:focus').waitFor();
 		await press(page, 'j');
 		await page.locator('#twitter:focus').waitFor();
 		await press(page, 'k');
+		await page.locator('#github:focus').waitFor();
+	});
+	await step(page, 'Click outside the menu, then press j', async () => {
+		await press(page, 'j');
+		await status(page, '2:1').waitFor();
+		await page.getByText('software engineer', { exact: true }).click();
+		await status(page, '1:1').waitFor();
+		await press(page, 'j');
 		await page.locator('#github:focus').waitFor();
 	});
 	const dialog = page.getByRole('dialog', { name: 'Keybinds' });
@@ -202,11 +234,19 @@ async function modes(page, base) {
 		await closeDialog(dialog, () => press(page, 'q'));
 		await page.locator('#github:focus').waitFor();
 	});
+	await step(page, 'Press q and j together', async () => {
+		await press(page, '?');
+		await dialog.waitFor();
+		await closeDialog(dialog, () =>
+			Promise.all([press(page, 'q'), press(page, 'j')])
+		);
+		await page.locator('#twitter:focus').waitFor();
+	});
 	await step(
 		page,
 		'Move to Keybinds with j and open it with Enter',
 		async () => {
-			for (let i = 0; i < 7; i++) {
+			for (let i = 0; i < 6; i++) {
 				await press(page, 'j');
 			}
 			await keybindsButton.and(page.locator(':focus')).waitFor();
@@ -237,6 +277,27 @@ async function modes(page, base) {
 			);
 		}
 	}
+	await step(page, 'Type jgj in INSERT without leaving it', async () => {
+		await press(page, 'i');
+		await page.keyboard.type('jgj');
+		await status(page, 'INSERT').waitFor();
+		await press(page, 'Escape');
+	});
+	await step(
+		page,
+		'Tab to Keybinds in INSERT, open it with Enter, and move on after jj',
+		async () => {
+			await press(page, 'i');
+			await tabTo(page, keybindsButton);
+			await press(page, 'Enter');
+			await dialog.waitFor();
+			await closeDialog(dialog, () => press(page, 'Escape'));
+			await page.keyboard.type('jj');
+			await status(page, 'NORMAL').waitFor();
+			await press(page, 'k');
+			await page.locator('#email:focus').waitFor();
+		}
+	);
 	await step(page, 'Type go, erase o, and complete gop', async () => {
 		await page.keyboard.type('go');
 		await status(page, 'INSERT').waitFor();
@@ -285,6 +346,8 @@ async function projects(page, base) {
 			await popupDestination(page, 'https://github.com/gpu004/rope-man', () =>
 				press(page, 'Enter')
 			);
+			// A click would have selected rope-man.
+			await selected('openchaos');
 		}
 	);
 	await step(page, 'Click 1millionspheres, then press g twice', async () => {
@@ -311,6 +374,10 @@ async function projects(page, base) {
 	}
 	await step(page, 'Press Shift+G to select the last project', async () => {
 		await press(page, 'Shift+G');
+		await selected('6666');
+	});
+	await step(page, 'Type gxg without jumping to the top', async () => {
+		await page.keyboard.type('gxg');
 		await selected('6666');
 	});
 	await step(
@@ -590,6 +657,8 @@ async function launchChrome() {
 	try {
 		const browser = await chromium.launch({
 			channel,
+			// Playwright turns off the cache that Back uses for visitors.
+			ignoreDefaultArgs: ['--disable-back-forward-cache'],
 			// PostHog drops events when navigator.webdriver is set.
 			args: ['--disable-blink-features=AutomationControlled']
 		});
