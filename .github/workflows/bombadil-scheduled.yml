@@ -36,6 +36,8 @@ jobs:
           trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
           curl --retry 30 --retry-all-errors --retry-delay 1 --silent --fail http://127.0.0.1:4173 >/dev/null
           bunx bombadil browser test --headless --no-sandbox --exit-on-violation --time-limit 3m --output-path /tmp/bombadil-trace.bin --output-path-overwrite http://127.0.0.1:4173 tests/bombadil.ts
+      - if: ${{ failure() }}
+        run: cat /tmp/preview.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

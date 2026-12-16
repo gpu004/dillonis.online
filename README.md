@@ -31,7 +31,7 @@ bunx wrangler pages deploy dist --project-name dahiya --branch main
 
 `bun run verify` builds the production site and checks it in Chrome. `bun run verify --help` lists the journeys.
 
-With `bun run preview` running on port 4173, run:
+With `bun run preview --host 127.0.0.1 --port 4173` running, run:
 
 ```sh
 bun run test:browser

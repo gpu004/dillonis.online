@@ -112,14 +112,14 @@ async function go(page, base, path) {
 // The page restores focus when the dialog's close event fires, which is after the
 // dialog is hidden. Acting before then races with that focus change.
 async function closeDialog(dialog, action) {
-	const closed = await dialog.evaluateHandle((el) => ({
-		event: new Promise((done) => {
-			el.addEventListener('close', () => done(), { once: true });
-		})
-	}));
+	const state = await dialog.evaluateHandle((el) => {
+		const seen = { closed: false };
+		el.addEventListener('close', () => (seen.closed = true), { once: true });
+		return seen;
+	});
 	await action();
-	await closed.evaluate(({ event }) => event);
 	await dialog.waitFor({ state: 'hidden' });
+	await dialog.page().waitForFunction((seen) => seen.closed, state);
 }
 
 async function openHome(page, base) {
@@ -138,6 +138,7 @@ async function navigation(page, base) {
 		await page
 			.getByRole('heading', { name: 'Projects', exact: true })
 			.waitFor();
+		assert.equal(await page.title(), 'Projects · Tushar Dahiya');
 	};
 	const atHome = async () => {
 		await page.waitForURL(`${base}/`);
@@ -171,6 +172,7 @@ async function navigation(page, base) {
 		assert.equal(response?.status(), 404);
 		await page.getByRole('heading', { name: '404', exact: true }).waitFor();
 		await page.getByText('Page not found', { exact: true }).waitFor();
+		assert.equal(await page.title(), '404 · Tushar Dahiya');
 		await link(page, /← home/).click();
 		await atHome();
 	});
@@ -341,7 +343,45 @@ async function projects(page, base) {
 const fits = (target) =>
 	target.evaluate((el) => el.scrollWidth <= el.clientWidth);
 
+async function checkRendering(page, width) {
+	const found = await page.evaluate(async () => {
+		await document.fonts.ready;
+		const fontWeights = [];
+		for (const { family, status, weight } of document.fonts) {
+			if (family.includes('JetBrains Mono') && status === 'loaded') {
+				fontWeights.push(weight);
+			}
+		}
+		const problems = [];
+		const checkImage = async (label, src) => {
+			const image = new Image();
+			image.src = src;
+			await image.decode().catch(() => problems.push(`${label} did not load`));
+		};
+		// Headless Chrome never requests the favicon itself.
+		const favicon = document.querySelector('link[rel="icon"]');
+		await checkImage('favicon', favicon?.href ?? '');
+		// Icons and the sign column are empty elements: a color behind a mask.
+		for (const el of document.querySelectorAll('[aria-hidden="true"]:empty')) {
+			const { maskImage, backgroundColor } = getComputedStyle(el);
+			if (
+				!maskImage.startsWith('url(') ||
+				backgroundColor === 'rgba(0, 0, 0, 0)' ||
+				(el.parentElement.checkVisibility() && !el.offsetHeight)
+			) {
+				problems.push(`${el.className} is blank`);
+			} else {
+				await checkImage(el.className, JSON.parse(maskImage.slice(4, -1)));
+			}
+		}
+		return { width: innerWidth, fontWeights: fontWeights.sort(), problems };
+	});
+	// Without the viewport meta tag, a mobile browser lays the page out at 980px.
+	assert.deepEqual(found, { width, fontWeights: ['400', '600'], problems: [] });
+}
+
 async function appearance(page, base, dir) {
+	const devtools = await page.context().newCDPSession(page);
 	const screen = page.locator('[data-mode]');
 	const statusLine = page.locator('#status-line');
 	for (const [colorScheme, background] of [
@@ -354,12 +394,19 @@ async function appearance(page, base, dir) {
 			[320, 650]
 		]) {
 			await page.setViewportSize({ width, height });
+			// Playwright can't make an open page mobile, which the viewport tag needs.
+			await devtools.send('Emulation.setDeviceMetricsOverride', {
+				width,
+				height,
+				deviceScaleFactor: 1,
+				mobile: width === 320
+			});
 			await step(
 				page,
 				`Home and Keybinds fit ${width}px in ${colorScheme} mode`,
 				async () => {
 					await go(page, base, '/');
-					await page.evaluate(() => document.fonts.ready);
+					await checkRendering(page, width);
 					assert.equal(
 						await screen.evaluate((el) => getComputedStyle(el).backgroundColor),
 						background
@@ -391,7 +438,7 @@ async function appearance(page, base, dir) {
 				`Project selection stays visible at ${width}px in ${colorScheme} mode`,
 				async () => {
 					await go(page, base, '/projects');
-					await page.evaluate(() => document.fonts.ready);
+					await checkRendering(page, width);
 					assert.equal(
 						await screen.evaluate((el) => getComputedStyle(el).backgroundColor),
 						background
@@ -480,7 +527,8 @@ function readEvents(request) {
 			target,
 			token: json.api_key,
 			event,
-			url: properties.$current_url
+			url: properties.$current_url,
+			personProfile: properties.$process_person_profile
 		}));
 	} catch {
 		return [{ target, event: 'unreadable' }];
@@ -504,6 +552,9 @@ async function analytics(page, base) {
 				go(page, base, path)
 			])
 		);
+		await step(page, 'Click Keybinds, which must send nothing', () =>
+			page.getByRole('button', { name: /Keybinds/ }).click()
+		);
 		// PostHog sends its queue on pagehide. Playwright can miss requests from a
 		// page that is really closing, so fire the event early. The marker request
 		// follows everything PostHog had left to send.
@@ -517,7 +568,7 @@ async function analytics(page, base) {
 			])
 		);
 	}
-	await step(page, 'Check that nothing else was sent', () => {
+	await step(page, 'Check that nothing else was sent or stored', async () => {
 		const events = requests.flatMap(readEvents);
 		log(`SENT ${JSON.stringify(events)}`);
 		assert.deepEqual(
@@ -526,9 +577,11 @@ async function analytics(page, base) {
 				target: `POST ${posthog.host}/e/`,
 				token: posthog.token,
 				event: '$pageview',
-				url: `${base}${path}`
+				url: `${base}${path}`,
+				personProfile: false
 			}))
 		);
+		assert.deepEqual(await page.context().cookies(), [], 'Cookies');
 	});
 }
 
@@ -544,7 +597,7 @@ async function launchChrome() {
 		return browser;
 	} catch (error) {
 		throw new Error(
-			`Could not start the "${channel}" browser. Install Google Chrome, or run "bunx playwright install chromium" and set VERIFY_BROWSER_CHANNEL=chromium.\n${error.message}`,
+			`Could not start the "${channel}" browser. Install Google Chrome, or set VERIFY_BROWSER_CHANNEL to another installed browser, such as msedge.\n${error.message}`,
 			{ cause: error }
 		);
 	}
@@ -637,7 +690,9 @@ async function drive(browser, base, name) {
 		if (
 			response.status() >= 400 &&
 			new URL(response.url()).origin === base &&
-			['script', 'stylesheet'].includes(response.request().resourceType())
+			['script', 'stylesheet', 'font', 'image'].includes(
+				response.request().resourceType()
+			)
 		) {
 			recordError(`HTTP ${response.status()} ${response.url()}`);
 		}

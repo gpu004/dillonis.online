@@ -31,6 +31,7 @@ jobs:
       - run: bun run lint
       - run: bun run check
       - run: bun run verify
+        timeout-minutes: 5
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -61,6 +62,8 @@ jobs:
           trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
           curl --retry 30 --retry-all-errors --retry-delay 1 --silent --fail http://127.0.0.1:4173 >/dev/null
           bun run test:browser -- --no-sandbox --output-path /tmp/bombadil-trace.bin --output-path-overwrite
+      - if: ${{ failure() }}
+        run: cat /tmp/preview.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -87,7 +90,9 @@ jobs:
           bun-version: '1.4.5'
       - run: bun install --frozen-lockfile
       - name: Build site
-        run: bun run build
+        run: |
+          : "${VITE_POSTHOG_PROJECT_TOKEN:?is empty}" "${VITE_POSTHOG_HOST:?is empty}"
+          bun run build
         env:
           VITE_POSTHOG_PROJECT_TOKEN: ${{ vars.VITE_POSTHOG_PROJECT_TOKEN }}
           VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}

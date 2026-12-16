@@ -11,7 +11,7 @@ bun run verify --help
 bun run verify navigation modes
 ```
 
-Use Node 22.12 or later. The [feature map](features/README.md) says what each journey covers and what it leaves unchecked. For random exploration instead of named journeys, use `bun run test:browser`.
+Use Node 22.12 or later. The [feature map](features/README.md) says what each journey covers and what it leaves unchecked. For random exploration instead of named journeys, use `bun run test:browser`, which needs the preview server described in the [README](../../../README.md#browser-tests).
 
 ## Evidence
 
