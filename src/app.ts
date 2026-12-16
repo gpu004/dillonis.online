@@ -3,8 +3,9 @@ import { Html, HtmlHead } from '@effect/ui/html';
 import { Schema } from 'effect';
 import { homeView } from './home';
 import { keybindsView } from './keybinds';
+import { homePath } from './menu-data';
 import { Projects } from './projects';
-import { homePath, SiteRoute } from './routes';
+import { SiteRoute } from './routes';
 
 const Model = Schema.Struct({
 	route: SiteRoute

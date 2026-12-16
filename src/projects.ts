@@ -1,7 +1,7 @@
 import { Html } from '@effect/ui/html';
 import { Schema } from 'effect';
+import { homePath } from './menu-data';
 import { projects } from './project-data';
-import { homePath } from './routes';
 
 export const Projects = Html.component({
 	name: 'Projects',
@@ -44,26 +44,25 @@ export const Projects = Html.component({
 						.children('Open source projects'),
 					h.ul.class('space-y-2').children(
 						...projects.map((project, index) => {
-							const active = index === 0;
 							const titleId = `project-title-${index}`;
 							return h.li
 								.id(`project-row-${index}`)
 								.key(project.name)
 								.class(
-									`relative scroll-mt-4 scroll-mb-4 transition-colors ${active ? 'bg-ctp-surface0' : 'hover:bg-ctp-surface0/50'}`
+									'relative scroll-mt-4 scroll-mb-4 transition-colors hover:bg-ctp-surface0/50 has-[[aria-pressed=true]]:bg-ctp-surface0'
 								)
 								.children(
 									h.button
 										.attr('type', 'button')
 										.attr('aria-labelledby', titleId)
-										.attr('aria-pressed', String(active))
+										.attr('aria-pressed', String(index === 0))
 										.attr('data-project-index', String(index))
 										.class(
-											'absolute inset-0 w-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-mode-color'
+											'peer absolute inset-0 w-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-mode-color'
 										),
 									h.div
 										.class(
-											`flex w-full flex-col gap-2 border-l-2 py-4 pl-3 pr-2 text-left sm:px-4 ${active ? 'border-mode-color' : 'border-transparent'}`
+											'flex w-full flex-col gap-2 border-l-2 border-transparent py-4 pl-3 pr-2 text-left peer-aria-pressed:border-mode-color sm:px-4'
 										)
 										.children(
 											h.div

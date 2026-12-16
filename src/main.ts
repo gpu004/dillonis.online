@@ -200,10 +200,6 @@ function initProjects(keybinds: ReturnType<typeof initKeybinds>) {
 	const buttons = Array.from(
 		document.querySelectorAll<HTMLButtonElement>('button[data-project-index]')
 	);
-	const rows = buttons.map((button) => button.parentElement);
-	const borders = rows.map(
-		(row) => row?.querySelector<HTMLElement>(':scope > div') ?? null
-	);
 
 	let shown = projectsStart.selected;
 
@@ -221,16 +217,10 @@ function initProjects(keybinds: ReturnType<typeof initKeybinds>) {
 			if (selected === shown) {
 				return;
 			}
+			buttons[shown].setAttribute('aria-pressed', 'false');
+			buttons[selected].setAttribute('aria-pressed', 'true');
+			buttons[selected].parentElement?.scrollIntoView({ block: 'nearest' });
 			shown = selected;
-			for (let i = 0; i < buttons.length; i++) {
-				const active = i === selected;
-				buttons[i].setAttribute('aria-pressed', String(active));
-				rows[i]?.classList.toggle('bg-ctp-surface0', active);
-				rows[i]?.classList.toggle('hover:bg-ctp-surface0/50', !active);
-				borders[i]?.classList.toggle('border-mode-color', active);
-				borders[i]?.classList.toggle('border-transparent', !active);
-			}
-			rows[selected]?.scrollIntoView({ block: 'nearest' });
 		}
 	});
 

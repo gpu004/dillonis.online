@@ -1,3 +1,4 @@
+export const handle = 'gpu004';
 export const homePath = '/';
 export const projectsPath = '/projects';
 
@@ -6,14 +7,14 @@ export const menu = [
 		id: 'github',
 		label: 'GitHub',
 		keys: 'ggh',
-		href: 'https://github.com/gpu004',
+		href: `https://github.com/${handle}`,
 		color: 'group-hover:text-[#2dba4e] group-focus/link:text-[#2dba4e]'
 	},
 	{
 		id: 'twitter',
 		label: '𝕏 dot com, the everything app™',
 		keys: 'gx',
-		href: 'https://x.com/gpu004',
+		href: `https://x.com/${handle}`,
 		color: 'group-hover:text-[#1D9BF0] group-focus/link:text-[#1D9BF0]'
 	},
 	{

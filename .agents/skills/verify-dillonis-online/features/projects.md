@@ -22,7 +22,7 @@ Preconditions: the project list contains `openchaos`, `rope-man`, `1millionspher
 Run `bun run verify projects`. The command checks:
 
 - **Initial selection and movement.** Open `/projects`. The **openchaos** button is pressed. Press `j`, then `k`, and check that selection goes to **rope-man** and back.
-- **Default link.** Press Enter and `o` in separate actions with **openchaos** selected. Each opens a new tab for `https://github.com/gpu004/openchaos`. Tab to **rope-man** without changing the selection. Enter now opens `https://github.com/gpu004/rope-man`, and **openchaos** stays selected.
+- **Default link.** Press Enter and `o` in separate actions with **openchaos** selected. Each opens its **GitHub** link in a new tab. Tab to **rope-man** without changing the selection. Enter now opens the **rope-man** **GitHub** link, and **openchaos** stays selected.
 - **Click and jump.** Click the **1millionspheres** button. It becomes pressed. Type `gg`. Selection returns to **openchaos**. After the direct link checks, press Shift+G and confirm **6666** is pressed. Type `gxg` and confirm that the selection stays there.
 - **Direct links.** Click **GitHub** and **Demo** in the **1millionspheres** row. Check the corresponding `POPUP` URLs in the log.
 - **Keybinds and return.** Open **Keybinds** with `?` or the status-line button. Project shortcuts do not change selection while the dialog is open. After closing it, press Ctrl+o to return home.

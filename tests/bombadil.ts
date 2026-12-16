@@ -10,6 +10,7 @@ import {
 	navigation,
 	scroll
 } from '@antithesishq/bombadil/browser/defaults/actions';
+import { handle } from '../src/menu-data.ts';
 import { projects } from '../src/project-data.ts';
 
 export {
@@ -207,7 +208,7 @@ const keyboard = actions(() => {
 			}),
 			keys(['g', 'g', 'Enter'], {
 				selected: 0,
-				href: 'https://github.com/gpu004/openchaos'
+				href: `https://github.com/${handle}/openchaos`
 			})
 		];
 	}
@@ -222,7 +223,7 @@ const keyboard = actions(() => {
 			keys(['g', 'o', 'p'], { path: '/projects', mode: 'NORMAL' }),
 			keys(['g', 'g', 'h'], {
 				mode: 'NORMAL',
-				href: 'https://github.com/gpu004'
+				href: `https://github.com/${handle}`
 			})
 		];
 	}

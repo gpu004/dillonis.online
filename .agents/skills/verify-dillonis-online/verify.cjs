@@ -6,6 +6,7 @@ const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { gunzipSync } = require('node:zlib');
 const { chromium, devices } = require('playwright');
+const { handle } = require('../../../src/menu-data.ts');
 
 const journeys = {
 	navigation: {
@@ -332,7 +333,7 @@ async function projects(page, base) {
 			page,
 			`Press ${key} to open the selected project's GitHub link`,
 			() =>
-				popupDestination(page, 'https://github.com/gpu004/openchaos', () =>
+				popupDestination(page, `https://github.com/${handle}/openchaos`, () =>
 					press(page, key)
 				)
 		);
@@ -343,8 +344,10 @@ async function projects(page, base) {
 		async () => {
 			await tabTo(page, button('rope-man'));
 			await selected('openchaos');
-			await popupDestination(page, 'https://github.com/gpu004/rope-man', () =>
-				press(page, 'Enter')
+			await popupDestination(
+				page,
+				`https://github.com/${handle}/rope-man`,
+				() => press(page, 'Enter')
 			);
 			// A click would have selected rope-man.
 			await selected('openchaos');
@@ -360,7 +363,7 @@ async function projects(page, base) {
 		.getByRole('listitem')
 		.filter({ has: button('1millionspheres') });
 	for (const [name, url] of [
-		['GitHub', 'https://github.com/gpu004/1millionspheres'],
+		['GitHub', `https://github.com/${handle}/1millionspheres`],
 		[
 			'Demo',
 			'https://three-ezinstancedmesh2-dynamic-bvh-cmdalhx5.stackblitz.io/'
@@ -550,6 +553,7 @@ async function popupDestination(page, url, action) {
 
 async function profileLinks(page, base) {
 	await openHome(page, base);
+	// Written out in full, so a mistyped handle in the site's data fails here.
 	const profiles = [
 		['github', 'ggh', 'https://github.com/gpu004'],
 		['twitter', 'gx', 'https://x.com/gpu004'],

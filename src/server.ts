@@ -1,7 +1,8 @@
 import { layerHttp } from '@effect/ui/html/HtmlServerHttp';
 import { document } from 'virtual:@effect/ui/document';
 import { App } from './app';
-import { homePath, projectsPath, SiteRoute } from './routes';
+import { homePath, projectsPath } from './menu-data';
+import { SiteRoute } from './routes';
 
 const staticDocument: typeof document = (rendered) =>
 	document(rendered).replace(
