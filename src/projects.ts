@@ -55,7 +55,7 @@ export const Projects = Html.component({
 									h.button
 										.attr('type', 'button')
 										.attr('aria-labelledby', titleId)
-										.attr('aria-pressed', String(index === 0))
+										.attr('aria-pressed', index === 0 ? 'true' : 'false')
 										.attr('data-project-index', String(index))
 										.class(
 											'peer absolute inset-0 w-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-mode-color'

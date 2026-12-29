@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import fc from 'fast-check';
+import {
+	array,
+	assert as assertProperty,
+	constant,
+	constantFrom,
+	integer,
+	nat,
+	oneof,
+	property,
+	record
+} from 'fast-check';
 import type { Focus, Input, Step } from '../src/keys.ts';
 import {
 	homeStart,
@@ -135,18 +145,18 @@ function play<State>(
 const type = (keys: ReadonlyArray<string>, gap = 50): Array<Press> =>
 	keys.map((key) => ({ key, gap }));
 
-const rarely = fc.integer({ min: 0, max: 19 }).map((roll) => roll === 0);
+const rarely = integer({ min: 0, max: 19 }).map((roll) => roll === 0);
 const actions = (itemCount: number) =>
-	fc.array(
-		fc.oneof(
+	array(
+		oneof(
 			{
 				weight: 12,
-				arbitrary: fc.record({
-					key: fc.oneof(
-						{ weight: 2, arbitrary: fc.constantFrom('j', 'g') },
+				arbitrary: record({
+					key: oneof(
+						{ weight: 2, arbitrary: constantFrom('j', 'g') },
 						{
 							weight: 3,
-							arbitrary: fc.constantFrom(
+							arbitrary: constantFrom(
 								...Array.from(`${shortcuts.join('')}jkivnq?JGNV `),
 								'Escape',
 								'Enter',
@@ -156,10 +166,10 @@ const actions = (itemCount: number) =>
 							)
 						}
 					),
-					gap: fc.oneof(
-						fc.integer({ min: 0, max: 120 }),
-						fc.constantFrom(199, 200, 499, 500),
-						fc.integer({ min: 0, max: 1000 })
+					gap: oneof(
+						integer({ min: 0, max: 120 }),
+						constantFrom(199, 200, 499, 500),
+						integer({ min: 0, max: 1000 })
 					),
 					ctrlKey: rarely,
 					altKey: rarely,
@@ -171,15 +181,15 @@ const actions = (itemCount: number) =>
 			},
 			{
 				weight: 2,
-				arbitrary: fc.record({
-					focus: fc.oneof(
-						fc.nat({ max: itemCount - 1 }),
-						fc.constantFrom('other' as const, null)
+				arbitrary: record({
+					focus: oneof(
+						nat({ max: itemCount - 1 }),
+						constantFrom('other' as const, null)
 					)
 				})
 			},
-			{ weight: 2, arbitrary: fc.record({ hold: fc.nat({ max: 300 }) }) },
-			{ weight: 1, arbitrary: fc.constant('clickKeybinds' as const) }
+			{ weight: 2, arbitrary: record({ hold: nat({ max: 300 }) }) },
+			{ weight: 1, arbitrary: constant('clickKeybinds' as const) }
 		),
 		{ maxLength: 60, size: 'max' }
 	);
@@ -192,8 +202,8 @@ function always<State>(
 	arbitrary: typeof homeActions,
 	check: (frame: Frame<State>) => void
 ) {
-	fc.assert(
-		fc.property(arbitrary, (session) => {
+	return assertProperty(
+		property(arbitrary, (session) => {
 			play(page, session).frames.forEach(check);
 		}),
 		{ numRuns: 1000 }
@@ -297,8 +307,8 @@ void describe('Home', () => {
 		}
 	});
 
-	void it('leaves a mode by jj only on two consecutive presses in time', () => {
-		always(home, homeActions, (frame) => {
+	void it('leaves a mode by jj only on two consecutive presses in time', async () => {
+		await always(home, homeActions, (frame) => {
 			const { before, after, press } = frame;
 			if (press.key !== 'j' || before.state.mode === 'NORMAL') {
 				return;
@@ -310,8 +320,8 @@ void describe('Home', () => {
 		});
 	});
 
-	void it('moves j and k from the focused item', () => {
-		always(home, homeActions, (frame) => {
+	void it('moves j and k from the focused item', async () => {
+		await always(home, homeActions, (frame) => {
 			const { press, before, after } = frame;
 			if (
 				!reachesPage(frame) ||
@@ -328,8 +338,8 @@ void describe('Home', () => {
 		});
 	});
 
-	void it('only focuses items and opens links that exist', () => {
-		always(home, homeActions, ({ step: { effect } }) => {
+	void it('only focuses items and opens links that exist', async () => {
+		await always(home, homeActions, ({ step: { effect } }) => {
 			if (effect && 'index' in effect) {
 				const last = shortcuts.length - (effect.type === 'open' ? 1 : 0);
 				assert.ok(effect.index >= 0 && effect.index <= last);
@@ -337,8 +347,8 @@ void describe('Home', () => {
 		});
 	});
 
-	void it('keeps the typed sequence an unfinished shortcut', () => {
-		always(home, homeActions, ({ after: { state } }) => {
+	void it('keeps the typed sequence an unfinished shortcut', async () => {
+		await always(home, homeActions, ({ after: { state } }) => {
 			assert.ok(
 				state.sequence === '' ||
 					(state.mode === 'INSERT' &&
@@ -350,9 +360,9 @@ void describe('Home', () => {
 		});
 	});
 
-	void it('reaches NORMAL with Escape from anywhere', () => {
-		fc.assert(
-			fc.property(homeActions, (session) => {
+	void it('reaches NORMAL with Escape from anywhere', async () => {
+		await assertProperty(
+			property(homeActions, (session) => {
 				const { state } = play(home, [
 					...session,
 					...type(['Escape', 'Escape'])
@@ -364,8 +374,8 @@ void describe('Home', () => {
 		);
 	});
 
-	void it('swallows Enter in INSERT only when nothing is focused', () => {
-		always(home, homeActions, (frame) => {
+	void it('swallows Enter in INSERT only when nothing is focused', async () => {
+		await always(home, homeActions, (frame) => {
 			const { press, before, step } = frame;
 			if (
 				reachesPage(frame) &&
@@ -384,8 +394,8 @@ void describe('Projects', () => {
 		assert.equal(world.state.selected, projectCount - 1);
 	});
 
-	void it('jumps to the top only on two consecutive presses of g in time', () => {
-		always(projects, projectActions, (frame) => {
+	void it('jumps to the top only on two consecutive presses of g in time', async () => {
+		await always(projects, projectActions, (frame) => {
 			const { press, before, after } = frame;
 			if (press.key !== 'g' || before.state.selected === 0) {
 				return;
@@ -399,8 +409,8 @@ void describe('Projects', () => {
 		});
 	});
 
-	void it('keeps the selection and every opened project in range', () => {
-		always(projects, projectActions, ({ after, step: { effect } }) => {
+	void it('keeps the selection and every opened project in range', async () => {
+		await always(projects, projectActions, ({ after, step: { effect } }) => {
 			for (const index of [
 				after.state.selected,
 				effect && 'index' in effect ? effect.index : 0
@@ -410,8 +420,8 @@ void describe('Projects', () => {
 		});
 	});
 
-	void it('opens the focused project with Enter, or else the selected one', () => {
-		always(projects, projectActions, (frame) => {
+	void it('opens the focused project with Enter, or else the selected one', async () => {
+		await always(projects, projectActions, (frame) => {
 			const { press, before, step } = frame;
 			if (reachesPage(frame) && press.key === 'Enter') {
 				assert.deepEqual(
@@ -432,8 +442,8 @@ function describeSharedKeys<State extends object>(
 	pending: { [Key in keyof State]?: null }
 ) {
 	void describe(name, () => {
-		void it('does nothing on the page while the dialog is open', () => {
-			always(page, arbitrary, ({ press, before, step }) => {
+		void it('does nothing on the page while the dialog is open', async () => {
+			await always(page, arbitrary, ({ press, before, step }) => {
 				if (!before.dialog) {
 					return;
 				}
@@ -449,8 +459,8 @@ function describeSharedKeys<State extends object>(
 			});
 		});
 
-		void it('leaves modified, composing and editable input alone', () => {
-			always(page, arbitrary, (frame) => {
+		void it('leaves modified, composing and editable input alone', async () => {
+			await always(page, arbitrary, (frame) => {
 				const { press, input, before, step } = frame;
 				if (reachesPage(frame) || before.dialog) {
 					return;
@@ -469,8 +479,8 @@ function describeSharedKeys<State extends object>(
 			});
 		});
 
-		void it('treats a held key as one press and otherwise repeats its action', () => {
-			always(page, arbitrary, ({ input, before, step }) => {
+		void it('treats a held key as one press and otherwise repeats its action', async () => {
+			await always(page, arbitrary, ({ input, before, step }) => {
 				if (!input.event.repeat) {
 					return;
 				}

@@ -55,7 +55,7 @@ if (unknown.length) {
 const names = args.length ? [...new Set(args)] : Object.keys(journeys);
 
 const posthog = { token: 'phc_test', host: 'https://ph.invalid' };
-// Tailwind resolves its config from the working directory.
+// Vite resolves its config from the working directory.
 process.chdir(path.resolve(__dirname, '../../..'));
 const evidenceRoot = path.join(tmpdir(), 'dillonis-verify-evidence');
 fs.mkdirSync(evidenceRoot, { recursive: true });

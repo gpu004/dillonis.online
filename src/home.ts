@@ -3,7 +3,7 @@ import { asciiText, mobileAsciiText } from './ascii';
 import { menu, projectsPath } from './menu-data';
 
 const menuRow =
-	'group/link flex min-h-10 w-full items-center justify-between gap-3 rounded-sm px-2 py-2 text-left hover:bg-ctp-surface0 focus-visible:bg-ctp-surface0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-mode-color';
+	'group/link flex min-h-10 w-full items-center justify-between gap-3 rounded-xs px-2 py-2 text-left hover:bg-ctp-surface0 focus-visible:bg-ctp-surface0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-mode-color';
 
 export function homeView<Msg>(h: Html.H<Msg>) {
 	return h.main

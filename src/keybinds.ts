@@ -29,7 +29,7 @@ export function keybindsView<Msg>(h: Html.H<Msg>, isProjects: boolean) {
 	return h.dialog
 		.attr('aria-labelledby', 'keybinds-title')
 		.class(
-			'keybinds m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl overflow-auto rounded border border-mode-color bg-ctp-mantle p-4 text-ctp-text shadow-xl sm:p-6'
+			'keybinds m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl overflow-auto rounded-sm border border-mode-color bg-ctp-mantle p-4 text-ctp-text shadow-xl sm:p-6'
 		)
 		.children(
 			h.div
@@ -42,7 +42,7 @@ export function keybindsView<Msg>(h: Html.H<Msg>, isProjects: boolean) {
 					h.button
 						.attr('type', 'button')
 						.class(
-							'rounded border border-ctp-surface2 px-2 py-1 text-sm hover:bg-ctp-surface0 focus-visible:outline-mode-color'
+							'rounded-sm border border-ctp-surface2 px-2 py-1 text-sm hover:bg-ctp-surface0 focus-visible:outline-mode-color'
 						)
 						.children('Close')
 				),
