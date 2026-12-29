@@ -11,6 +11,8 @@ bun run dev
 
 ## Write a post
 
+Blog links open the Bear Blog for now. Once `posts/` has posts, set `blogHref` in `src/menu-data.ts` to `blogPath`.
+
 Add a Markdown file to `posts/`. Its name is the URL, so `posts/failing-fast.md` becomes `/blog/failing-fast`. Start it with:
 
 ```md

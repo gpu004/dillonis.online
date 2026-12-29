@@ -2,7 +2,14 @@ import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { Markdown } from '@effect/ui/html';
 import { bio, quote } from './intro-data';
-import { blogPath, homePath, linksPath, projectsPath } from './menu-data';
+import {
+	blogHref,
+	blogPath,
+	homePath,
+	isInternal,
+	linksPath,
+	projectsPath
+} from './menu-data';
 import type { Post } from './posts';
 import { formatDate, postPath, posts } from './posts';
 
@@ -67,6 +74,8 @@ function pageView<Msg>(
 		h.a
 			.attr('href', href)
 			.attr('aria-current', current ? 'page' : undefined)
+			.attr('target', isInternal(href) ? undefined : '_blank')
+			.attr('rel', isInternal(href) ? undefined : 'noopener noreferrer')
 			.class(
 				`-my-2 py-2 text-ink-soft transition-colors hover:text-ink aria-[current]:text-ink ${focusRing}`
 			)
@@ -95,7 +104,7 @@ function pageView<Msg>(
 								.attr('aria-label', 'Main')
 								.class(`flex gap-6`)
 								.children(
-									navLink(blogPath, 'Blog', section === 'Blog'),
+									navLink(blogHref, 'Blog', section === 'Blog'),
 									navLink(projectsPath, 'Projects', false),
 									navLink(linksPath, 'Links', false)
 								)

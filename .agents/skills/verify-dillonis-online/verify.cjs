@@ -242,14 +242,14 @@ async function blog(page, base) {
 		await page.getByRole('heading', { name: 'Blog', exact: true }).waitFor();
 		assert.equal(await page.title(), 'Blog · tushar dahiya');
 	};
-	await openLinks(page, base);
-	await step(page, 'Click Blog on Links', async () => {
-		await page.locator('#blog').click();
-		await atBlog();
+	await step(page, 'Click Blog on Home', async () => {
+		await go(page, base, '/');
+		await popupDestination(page, 'https://tushard.bearblog.dev/blog/', () =>
+			link(page, 'Blog').click()
+		);
 	});
-	await openLinks(page, base);
-	await step(page, 'Type g, b on Links', async () => {
-		await page.keyboard.type('gb');
+	await step(page, 'Open /blog', async () => {
+		await go(page, base, '/blog');
 		await atBlog();
 	});
 	const titles = await list.allTextContents();
@@ -685,6 +685,7 @@ async function profileLinks(page, base) {
 	const profiles = [
 		['github', 'ggh', 'https://github.com/gpu004'],
 		['twitter', 'gx', 'https://x.com/gpu004'],
+		['blog', 'gb', 'https://tushard.bearblog.dev/blog/'],
 		['youtube', 'gyt', 'https://www.youtube.com/@bobo5'],
 		['linkedin', 'gli', 'https://www.linkedin.com/in/dahiya-tushar/']
 	];

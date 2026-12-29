@@ -1,6 +1,6 @@
 # Profile and contact links
 
-The menu on `/links` links to public profiles and an email address. Its Blog and Projects items stay on this site, so the blog and navigation journeys cover them. Each item shows its shortcut beside the label.
+The menu on `/links` links to public profiles and an email address. Its Projects item stays on this site, so the navigation journey covers it. Each item shows its shortcut beside the label.
 
 ## Sub-features
 
@@ -11,7 +11,7 @@ The menu on `/links` links to public profiles and an email address. Its Blog and
 ## How to get to it (user POV)
 
 - Open `/links`. Click a menu link, or focus it with Tab and press Enter.
-- In **NORMAL**, type `ggh` for **GitHub**, `gx` for **𝕏 dot com, the everything app™**, `gyt` for **YouTube**, and `gli` for **LinkedIn**.
+- In **NORMAL**, type `ggh` for **GitHub**, `gx` for **𝕏 dot com, the everything app™**, `gb` for **Blog**, `gyt` for **YouTube**, and `gli` for **LinkedIn**.
 - Choose **Contact Me** or type `gcm` to open a compose window with your mail handler.
 
 ## Driving it with Playwright
@@ -20,7 +20,7 @@ Preconditions: start at `/links` in **NORMAL**. The browser intercepts third-par
 
 Run `bun run verify profile-links`. The command checks:
 
-- **Profiles.** Open each of the four links with Tab and Enter, a click, and its shortcut. All three actions produce a new tab for that profile's URL. Check the `POPUP` entries in `run.log`.
+- **Profiles.** Open each of the five links with Tab and Enter, a click, and its shortcut. All three actions produce a new tab for that profile's URL. Check the `POPUP` entries in `run.log`.
 - **Contact address.** Inspect the real **Contact Me** link in the browser. It must point to `mailto:tushardzig@gmail.com`.
 
 ## Gotchas

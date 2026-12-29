@@ -3,6 +3,8 @@ export const homePath = '/';
 export const linksPath = '/links';
 export const projectsPath = '/projects';
 export const blogPath = '/blog';
+/** Where Blog links go. Change it to `blogPath` once `posts/` has posts. */
+export const blogHref: string = 'https://tushard.bearblog.dev/blog/';
 
 /** Pages of this site open in the same tab. */
 export const isInternal = (href: string) => href.startsWith('/');
@@ -26,7 +28,7 @@ export const menu = [
 		id: 'blog',
 		label: 'Blog',
 		keys: 'gb',
-		href: blogPath,
+		href: blogHref,
 		color: 'group-hover:text-[#f97316] group-focus/link:text-[#f97316]'
 	},
 	{
