@@ -6,7 +6,6 @@
       "name": "dillonis.online",
       "dependencies": {
         "@fontsource/jetbrains-mono": "5.3.0",
-        "@fontsource/stix-two-text": "5.3.1",
         "lucide-static": "0.485.0",
         "posthog-js": "^1.455.0",
       },
@@ -49,8 +48,6 @@
     "@emnapi/wasi-threads": ["@emnapi/wasi-threads@1.2.2", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-c95qOXkHdydNKhscBTebqEC1CVAZpyqOfVfBzQ1qgzyl3gfeldUjIggDbIZgDKsHLgnsM+igH7TJ/eAasaVuMA=="],
 
     "@fontsource/jetbrains-mono": ["@fontsource/jetbrains-mono@5.3.0", "", {}, "sha512-fqDfB5I9f1p1TV486aUgB9t8zP84P0O1FtQR5Ol9vjwPy+S+EIGlVYm1cvj2W5shcZMTg2nZFdVMoH5wFu8a1A=="],
-
-    "@fontsource/stix-two-text": ["@fontsource/stix-two-text@5.3.1", "", {}, "sha512-ZKAPLqUM1xmgC3uQ3X8CbQ9RmQ7ugB5H4KnqD45zdQRyqODOT6tApDsghvBw8PtbRyfo0b2Mt3Fgrdb2i0lhuw=="],
 
     "@isaacs/cliui": ["@isaacs/cliui@8.0.2", "", { "dependencies": { "string-width": "^5.1.2", "string-width-cjs": "npm:string-width@^4.2.0", "strip-ansi": "^7.0.1", "strip-ansi-cjs": "npm:strip-ansi@^6.0.1", "wrap-ansi": "^8.1.0", "wrap-ansi-cjs": "npm:wrap-ansi@^7.0.0" } }, "sha512-O8jcjabXaleOG9DQ0+ARXWZBTfnP4WNAqzuiJK7ll44AmxGKv/J2M4TPjxjY3znBCfvBXFzucm1twdyFybFqEA=="],
 
