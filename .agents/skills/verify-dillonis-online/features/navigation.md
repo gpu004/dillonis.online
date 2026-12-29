@@ -29,4 +29,4 @@ Run `bun run verify navigation`. The command checks:
 
 - Run `bun run verify projects` to check the Ctrl+o return path. The Projects page returns to `/` and shows the home menu.
 - A URL change alone does not prove that the page rendered.
-- The local server copies how Vercel and Cloudflare Pages serve clean URLs and `404.html`. It does not check a deployed host.
+- The local server copies how Cloudflare Pages serves clean URLs and `404.html`. It does not check a deployed host.

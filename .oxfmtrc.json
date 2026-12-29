@@ -13,8 +13,6 @@
 		".svelte-kit",
 		"build",
 		"dist",
-		".output",
-		".vercel",
-		"vercel.json"
+		".output"
 	]
 }

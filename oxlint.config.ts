@@ -11,8 +11,7 @@ export default defineConfig({
 		'.svelte-kit',
 		'build',
 		'dist',
-		'.output',
-		'.vercel'
+		'.output'
 	],
 	overrides: [
 		{

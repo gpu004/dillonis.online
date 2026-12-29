@@ -8,4 +8,4 @@ Pick the journeys affected by a change. Each runs in a fresh browser context.
 - [Profile and contact links](profile-links.md) covers outbound menus, shortcuts, and the mail address.
 - [Keybinds help](keybinds.md) covers opening and dismissing the keyboard reference on Home and Projects.
 - [Layout and appearance](appearance.md) covers light and dark themes, narrow screens, and the sticky status line.
-- `bun run verify analytics` covers PostHog page views with a dummy project. It does not check Vercel Analytics or delivery to the real project.
+- `bun run verify analytics` covers PostHog page views with a dummy project. It does not check delivery to the real project.

@@ -680,8 +680,7 @@ async function build(outDir) {
 	Object.assign(process.env, {
 		NODE_ENV: 'production',
 		VITE_POSTHOG_PROJECT_TOKEN: posthog.token,
-		VITE_POSTHOG_HOST: posthog.host,
-		VITE_VERCEL_ENV: ''
+		VITE_POSTHOG_HOST: posthog.host
 	});
 	const { createBuilder, version } = await import('vite');
 	log(
@@ -704,7 +703,7 @@ const contentTypes = {
 	'.woff2': 'font/woff2'
 };
 
-// Matches Vercel and Cloudflare Pages, unlike `vite preview`: /projects serves
+// Matches Cloudflare Pages, unlike `vite preview`: /projects serves
 // projects.html, and an unknown path serves 404.html with status 404.
 async function serve(site) {
 	const find = (name) => {

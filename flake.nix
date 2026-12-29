@@ -22,7 +22,7 @@
 
         devShells = {
           default = pkgs.mkShell {
-            buildInputs = with pkgs; [bun nodePackages_latest.vercel];
+            buildInputs = with pkgs; [bun];
           };
         };
       };

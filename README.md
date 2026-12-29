@@ -42,7 +42,7 @@ Bombadil uses a local Chrome or Chromium installation and prints a trace path af
 
 ## PostHog
 
-For automated Cloudflare Pages builds, set these in **Settings → Secrets and variables → Actions → Variables** in GitHub. For manual builds, set them before `bun run build`. For Vercel, set them in the Production environment.
+For automated Cloudflare Pages builds, set these in **Settings → Secrets and variables → Actions → Variables** in GitHub. For manual builds, set them before `bun run build`.
 
 - `VITE_POSTHOG_PROJECT_TOKEN` is the public browser project token from PostHog.
 - `VITE_POSTHOG_HOST` is the project's ingestion URL, such as `https://us.i.posthog.com` or `https://eu.i.posthog.com`.

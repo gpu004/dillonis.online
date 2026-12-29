@@ -1,7 +1,5 @@
 import '@fontsource/jetbrains-mono/latin-400.css';
 import '@fontsource/jetbrains-mono/latin-600.css';
-import { inject } from '@vercel/analytics';
-import { injectSpeedInsights } from '@vercel/speed-insights';
 import type { Effect, Focus, Input, Step } from './keys';
 import { homeStart, projectsStart, stepHome, stepProjects } from './keys';
 import { homePath, menu, projectsPath } from './menu-data';
@@ -236,11 +234,6 @@ if (document.querySelector('button[data-project-index]')) {
 	initProjects(keybinds);
 } else if (document.querySelector('#main > ul')) {
 	initHome(keybinds);
-}
-
-if (import.meta.env.VITE_VERCEL_ENV) {
-	inject({ mode: 'production' });
-	injectSpeedInsights();
 }
 
 void startPostHog();
