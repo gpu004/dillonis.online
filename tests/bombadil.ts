@@ -33,9 +33,11 @@ const projectCount = projects.length;
 
 const page = extract(({ document, window, lastAction }) => {
 	const screen = document.querySelector('[data-mode]');
+	// Home and the blog scroll the document. The other pages scroll inside it.
+	const scroller = screen ?? document.documentElement;
 	const active = document.activeElement;
 	const items = Array.from(
-		document.querySelectorAll('#main > ul > li > :is(a, button)')
+		document.querySelectorAll('#menu > li > :is(a, button)')
 	);
 	const rows = Array.from(
 		document.querySelectorAll('button[data-project-index]')
@@ -61,7 +63,8 @@ const page = extract(({ document, window, lastAction }) => {
 		selected: rows
 			.filter((row) => row.getAttribute('aria-pressed') === 'true')
 			.map((row) => Number(row.getAttribute('data-project-index'))),
-		overflow: screen ? screen.scrollWidth - screen.clientWidth : null,
+		overflow: scroller.scrollWidth - scroller.clientWidth,
+		heading: document.querySelector('h1')?.textContent ?? '',
 		action:
 			lastAction && typeof lastAction === 'object' && 'Custom' in lastAction
 				? lastAction.Custom
@@ -70,8 +73,17 @@ const page = extract(({ document, window, lastAction }) => {
 });
 
 export const routeShowsItsContent = always(() => {
-	const { path, menu, rows } = page.current;
+	const { path, menu, rows, heading } = page.current;
 	if (path === '/') {
+		return heading === 'Hi, I’m tushar dahiya';
+	}
+	if (path === '/blog') {
+		return heading === 'Blog';
+	}
+	if (path.startsWith('/blog/')) {
+		return heading !== '' && heading !== '404';
+	}
+	if (path === '/links') {
 		return menu.join(',') === menuIds.join(',') && rows === 0;
 	}
 	if (path === '/projects') {
@@ -81,7 +93,10 @@ export const routeShowsItsContent = always(() => {
 });
 
 export const modeMatchesStatusLine = always(() => {
-	const { mode, status } = page.current;
+	const { path, mode, status } = page.current;
+	if (path !== '/links' && path !== '/projects') {
+		return mode === null && status === null;
+	}
 	return (
 		(mode === 'NORMAL' || mode === 'INSERT' || mode === 'VISUAL') &&
 		mode === status
@@ -97,9 +112,7 @@ export const projectsKeepOneSelection = always(() => {
 	);
 });
 
-export const contentFitsViewport = always(
-	() => (page.current.overflow ?? Infinity) <= 1
-);
+export const contentFitsViewport = always(() => page.current.overflow <= 1);
 
 const keyboardName = 'vimKeys';
 type Expectation = {
@@ -193,6 +206,9 @@ const keyboard = actions(() => {
 			keys(['?'], { dialogOpen: false })
 		];
 	}
+	if (path !== '/links' && path !== '/projects') {
+		return [];
+	}
 	if (path === '/projects') {
 		const index = selected[0] ?? 0;
 		return [
@@ -200,7 +216,7 @@ const keyboard = actions(() => {
 			keys(['k'], { selected: Math.max(index - 1, 0) }),
 			keys(['G'], { selected: projectCount - 1 }),
 			keys(['?'], { dialogOpen: true }),
-			keys(['Ctrl+o'], { path: '/', mode: 'NORMAL' }),
+			keys(['Ctrl+o'], { path: '/' }),
 			keys(['g', 'g'], { selected: 0 }),
 			keys(['G', 'o'], {
 				selected: projectCount - 1,

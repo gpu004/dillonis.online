@@ -1,6 +1,6 @@
 # Vim keyboard modes
 
-Visitors can move keyboard focus through the home menu, including the **Keybinds** button. The menu prints a shortcut next to each link. The status line names the active mode.
+Visitors can move keyboard focus through the Links menu, including the **Keybinds** button. The menu prints a shortcut next to each link. The status line names the active mode.
 
 ## Sub-features
 
@@ -11,14 +11,14 @@ Visitors can move keyboard focus through the home menu, including the **Keybinds
 
 ## How to get to it (user POV)
 
-- On `/`, press `j` or `k` in **NORMAL**.
+- On `/links`, press `j` or `k` in **NORMAL**.
 - Press `i` to enter **INSERT**. Press Escape, `n`, or two quick `j` presses to leave.
 - Press `v` in **NORMAL** to enter **VISUAL**. Press Escape or `jj` to leave.
 - Type the first letters of a shortcut in **NORMAL**. Use Backspace to remove the last letter.
 
 ## Driving it with Playwright
 
-Preconditions: start at `/` in **NORMAL** with no link focused.
+Preconditions: start at `/links` in **NORMAL** with no link focused.
 
 Run `bun run verify modes`. The command checks:
 

@@ -1,6 +1,8 @@
 @import 'tailwindcss' source('.');
 
 @theme {
+	--font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+	--font-geist-mono: 'Geist Mono Variable', ui-monospace, monospace;
 	--font-mono:
 		'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
 		'Liberation Mono', 'Courier New', monospace;
@@ -25,6 +27,9 @@
 	--color-ctp-surface0: var(--ctp-surface0);
 	--color-ctp-base: var(--ctp-base);
 	--color-ctp-mantle: var(--ctp-mantle);
+	--color-paper: var(--paper);
+	--color-ink: var(--ink);
+	--color-ink-soft: var(--ink-soft);
 	--color-mode-color: var(--mode-color);
 	--color-mode-foreground: var(--mode-foreground);
 }
@@ -48,6 +53,9 @@
 	--ctp-mantle: #e6e9ef;
 	--mode-color: var(--ctp-blue);
 	--mode-foreground: white;
+	--paper: #ffffff;
+	--ink: #171717;
+	--ink-soft: #666666;
 }
 
 /* Catppuccin Macchiato */
@@ -68,6 +76,9 @@
 		--ctp-base: #24273a;
 		--ctp-mantle: #1e2030;
 		--mode-foreground: var(--ctp-base);
+		--paper: #000000;
+		--ink: #ededed;
+		--ink-soft: #a1a1a1;
 	}
 }
 
@@ -139,4 +150,115 @@
 }
 .icon-external {
 	--icon: url('lucide-static/icons/external-link.svg');
+}
+
+.prose-post {
+	@apply text-lg leading-relaxed text-ink-soft;
+}
+.prose-post > * + * {
+	@apply mt-5;
+}
+.prose-post :is(h1, h2, h3, h4, h5, h6) {
+	@apply mt-10 text-2xl font-medium leading-snug tracking-tight text-ink;
+}
+.prose-post :is(h3, h4, h5, h6) {
+	@apply mt-8 text-xl;
+}
+.prose-post :is(ul, ol) {
+	@apply space-y-2 pl-6;
+}
+.prose-post ul {
+	@apply list-disc;
+}
+.prose-post ol {
+	@apply list-decimal;
+}
+.prose-post strong {
+	@apply font-medium text-ink;
+}
+.prose-post a {
+	@apply text-ink underline decoration-ink/40 underline-offset-4 hover:decoration-ink;
+}
+.prose-post blockquote {
+	@apply border-l border-ink pl-5 text-ink;
+}
+.prose-post :is(code, pre) {
+	@apply rounded bg-ink/10 font-geist-mono text-[0.82em];
+}
+.prose-post code {
+	@apply break-words px-1 py-0.5;
+}
+.prose-post pre {
+	@apply overflow-x-auto p-4 leading-relaxed;
+}
+.prose-post pre code {
+	@apply break-normal bg-transparent p-0 text-[1em];
+}
+.prose-post img {
+	@apply h-auto max-w-full;
+}
+.prose-post table {
+	@apply block overflow-x-auto;
+}
+.prose-post :is(th, td) {
+	@apply border border-ink/20 px-3 py-1.5;
+}
+.prose-post hr {
+	@apply border-ink/20;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.fade-in {
+		animation: fade-in 500ms ease-out backwards;
+	}
+}
+
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+/*
+ * The name is as tall as a 50 m pool is long. Geist's capitals are 0.71em high,
+ * so each line sits at its distance along that height.
+ */
+.pool {
+	--cap: 0.71em;
+	/* From the bottom of the line box to the feet of the letters. */
+	--baseline: 0.145em;
+	position: relative;
+	line-height: 1;
+}
+.pool-line {
+	position: absolute;
+	inset-inline: calc(50% - 50vw);
+	bottom: calc(var(--baseline) + var(--cap) * var(--at) / 50);
+	border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+}
+.pool-mark::after {
+	content: attr(data-mark);
+	position: absolute;
+	right: 1.5rem;
+	padding: 0 0.4em;
+	background: var(--ink);
+	color: var(--paper);
+	font:
+		500 10px / 12px 'Geist Mono Variable',
+		monospace;
+	letter-spacing: 0;
+}
+.pool-mark-above::after {
+	bottom: 100%;
+}
+.pool-mark-below::after {
+	top: 100%;
+}
+
+@media (min-width: 640px) {
+	.pool-mark::after {
+		right: 2.5rem;
+		font-size: 11px;
+		line-height: 15px;
+	}
 }

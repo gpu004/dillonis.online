@@ -1,11 +1,11 @@
 import type { Html } from '@effect/ui/html';
 import { asciiText, mobileAsciiText } from './ascii';
-import { menu, projectsPath } from './menu-data';
+import { homePath, isInternal, menu } from './menu-data';
 
 const menuRow =
 	'group/link flex min-h-10 w-full items-center justify-between gap-3 rounded-xs px-2 py-2 text-left hover:bg-ctp-surface0 focus-visible:bg-ctp-surface0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-mode-color';
 
-export function homeView<Msg>(h: Html.H<Msg>) {
+export function linksView<Msg>(h: Html.H<Msg>) {
 	return h.main
 		.id('main')
 		.class(
@@ -26,9 +26,14 @@ export function homeView<Msg>(h: Html.H<Msg>) {
 					'bg-mode-color p-3 text-center text-xl font-semibold text-mode-foreground lg:text-3xl'
 				)
 				.children('software engineer'),
+			h.a
+				.attr('href', homePath)
+				.class('text-ctp-blue hover:underline lg:text-xl')
+				.children('← home'),
 			h.ul
+				.id('menu')
 				.class(
-					'mb-8 mt-2 flex w-full max-w-[40rem] flex-col gap-1 lg:mt-8 lg:gap-2 lg:text-[22px]'
+					'mb-8 flex w-full max-w-[40rem] flex-col gap-1 lg:mt-4 lg:gap-2 lg:text-[22px]'
 				)
 				.children(
 					...menu.map(({ id, label, keys, href, color }) =>
@@ -37,10 +42,10 @@ export function homeView<Msg>(h: Html.H<Msg>) {
 								.id(id)
 								.class(menuRow)
 								.attr('href', href)
-								.attr('target', href === projectsPath ? undefined : '_blank')
+								.attr('target', isInternal(href) ? undefined : '_blank')
 								.attr(
 									'rel',
-									href === projectsPath ? undefined : 'noopener noreferrer'
+									isInternal(href) ? undefined : 'noopener noreferrer'
 								)
 								.children(
 									h.span

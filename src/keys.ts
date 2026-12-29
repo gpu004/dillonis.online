@@ -22,7 +22,7 @@ export type Input = {
 
 export type Effect =
 	| { type: 'focus' | 'blur' | 'open'; index: number }
-	| { type: 'openKeybinds' | 'closeKeybinds' | 'goHome' };
+	| { type: 'openKeybinds' | 'closeKeybinds' | 'goHome' | 'scrollToTop' };
 
 export type Step<State> = {
 	state: State;
@@ -30,7 +30,7 @@ export type Step<State> = {
 	effect: Effect | null;
 };
 
-export type HomeState = {
+export type LinksState = {
 	mode: Mode;
 	sequence: string;
 	/** The item Escape focuses again after INSERT or VISUAL blurred it. */
@@ -40,7 +40,7 @@ export type HomeState = {
 
 export type ProjectsState = { selected: number; firstG: number | null };
 
-export const homeStart: HomeState = {
+export const linksStart: LinksState = {
 	mode: 'NORMAL',
 	sequence: '',
 	remembered: null,
@@ -89,11 +89,11 @@ function stepShared<State>(
 	return null;
 }
 
-export function stepHome(
+export function stepLinks(
 	shortcuts: ReadonlyArray<string>,
-	before: HomeState,
+	before: LinksState,
 	input: Input
-): Step<HomeState> {
+): Step<LinksState> {
 	const { event, focus, now } = input;
 	const { key, repeat, ctrlKey } = event;
 	// Any new press ends a pending jj. A held key is still the same press.
@@ -136,11 +136,11 @@ export function stepHome(
 
 	if (key === 'Escape' || (mode === 'INSERT' && pressed === 'n')) {
 		const index = position ?? state.remembered;
-		return handle(homeStart, index === null ? null : { type: 'focus', index });
+		return handle(linksStart, index === null ? null : { type: 'focus', index });
 	}
 	if (key === 'j' && !repeat) {
 		return handle(
-			isChord(before.firstJ, now, 200) ? homeStart : { ...state, firstJ: now }
+			isChord(before.firstJ, now, 200) ? linksStart : { ...state, firstJ: now }
 		);
 	}
 	if (
@@ -156,7 +156,7 @@ export function stepHome(
 	const sequence = state.sequence + pressed;
 	const index = shortcuts.indexOf(sequence);
 	if (index !== -1) {
-		return handle(homeStart, { type: 'open', index });
+		return handle(linksStart, { type: 'open', index });
 	}
 	return handle(
 		shortcuts.some((keys) => keys.startsWith(sequence))
@@ -188,17 +188,20 @@ export function stepProjects(
 		return handle({ ...state, selected: Math.min(selected + 1, count - 1) });
 	}
 	if (key === 'k') {
-		return handle({ ...state, selected: Math.max(selected - 1, 0) });
+		const previous = Math.max(selected - 1, 0);
+		// The heading and home link sit above the first project.
+		return handle(
+			{ ...state, selected: previous },
+			previous === 0 ? { type: 'scrollToTop' } : null
+		);
 	}
 	if (key === 'G') {
 		return handle({ ...state, selected: count - 1 });
 	}
 	if (key === 'g' && !repeat) {
-		return handle(
-			isChord(before.firstG, now, 500)
-				? { ...state, selected: 0 }
-				: { ...state, firstG: now }
-		);
+		return isChord(before.firstG, now, 500)
+			? handle({ ...state, selected: 0 }, { type: 'scrollToTop' })
+			: handle({ ...state, firstG: now });
 	}
 	if (key === 'o') {
 		return handle(state, { type: 'open', index: selected });

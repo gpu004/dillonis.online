@@ -1,11 +1,20 @@
 import { Head } from '@effect/ui';
 import { Html, HtmlHead } from '@effect/ui/html';
 import { Schema } from 'effect';
-import { homeView } from './home';
 import { keybindsView } from './keybinds';
+import { linksView } from './links';
 import { homePath } from './menu-data';
+import { blogView, homeView, postView } from './pages';
+import { posts } from './posts';
 import { Projects } from './projects';
 import { SiteRoute } from './routes';
+
+type Route = typeof SiteRoute.Type;
+
+const findPost = (route: Route) =>
+	route._tag === 'Post'
+		? posts.find(({ slug }) => slug === route.params.slug)
+		: undefined;
 
 const Model = Schema.Struct({
 	route: SiteRoute
@@ -19,24 +28,45 @@ export const App = Html.component({
 }).make({
 	init: ($) => ({ route: $.props.route }),
 	update: ($) => $.model,
-	head: ({ model: { route } }) => [
-		HtmlHead.lang('en'),
-		Head.title(
-			SiteRoute.match(route, {
-				Home: () => 'Tushar Dahiya',
-				Projects: () => 'Projects · Tushar Dahiya',
-				NotFound: () => '404 · Tushar Dahiya'
-			})
-		)
-	],
-	view: (h, { route }) => {
-		const isHome = route._tag === 'Home';
-		const isProjects = route._tag === 'Projects';
-		const filename = SiteRoute.match(route, {
-			Home: () => '~/index.html',
-			Projects: () => '~/projects.md',
-			NotFound: () => '~/404.html'
+	head: ({ model: { route } }) => {
+		const post = findPost(route);
+		const section = SiteRoute.match(route, {
+			Home: () => null,
+			Links: () => 'Links',
+			Projects: () => 'Projects',
+			Blog: () => 'Blog',
+			Post: () => post?.title ?? '404',
+			NotFound: () => '404'
 		});
+		return [
+			HtmlHead.lang('en'),
+			Head.title(section ? `${section} · tushar dahiya` : 'tushar dahiya'),
+			...(route._tag === 'Home' || route._tag === 'Blog' || post
+				? [HtmlHead.bodyClass('bg-paper')]
+				: []),
+			...(post?.description
+				? [HtmlHead.meta({ name: 'description', content: post.description })]
+				: [])
+		];
+	},
+	view: (h, { route }) => {
+		const post = findPost(route);
+		if (post) {
+			return postView(h, post);
+		}
+		if (route._tag === 'Home') {
+			return homeView(h);
+		}
+		if (route._tag === 'Blog') {
+			return blogView(h);
+		}
+		const isLinks = route._tag === 'Links';
+		const isProjects = route._tag === 'Projects';
+		const filename = isLinks
+			? '~/links.html'
+			: isProjects
+				? '~/projects.md'
+				: '~/404.html';
 		return h.div
 			.key(route._tag)
 			.attr('data-mode', 'NORMAL')
@@ -44,26 +74,27 @@ export const App = Html.component({
 				'flex h-dvh flex-col overflow-auto bg-ctp-base text-ctp-text scroll-pt-4 scroll-pb-12 scroll-smooth motion-reduce:scroll-auto'
 			)
 			.children(
-				h.div.class('flex grow sm:gap-4').children(
-					h.div
-						.attr('aria-hidden', 'true')
-						.class('sign-column w-[22px] shrink-0'),
-					SiteRoute.match(route, {
-						Home: () => homeView(h),
-						Projects: () => Projects(h, {}),
-						NotFound: () =>
-							h.main
-								.class('mx-auto px-5 py-10 font-mono text-ctp-text')
-								.children(
-									h.h1('404'),
-									h.p('Page not found'),
-									h.a
-										.attr('href', homePath)
-										.class('text-ctp-blue hover:underline')
-										.children('← home')
-								)
-					})
-				),
+				h.div
+					.class('flex grow sm:gap-4')
+					.children(
+						h.div
+							.attr('aria-hidden', 'true')
+							.class('sign-column w-[22px] shrink-0'),
+						isLinks
+							? linksView(h)
+							: isProjects
+								? Projects(h, {})
+								: h.main
+										.class('mx-auto px-5 py-10 font-mono text-ctp-text')
+										.children(
+											h.h1('404'),
+											h.p('Page not found'),
+											h.a
+												.attr('href', homePath)
+												.class('text-ctp-blue hover:underline')
+												.children('← home')
+										)
+					),
 				h.footer
 					.id('status-line')
 					.class(
@@ -91,14 +122,14 @@ export const App = Html.component({
 											.attr('width', '18'),
 								isProjects ? 'markdown' : 'html'
 							),
-						isHome
+						isLinks
 							? h.span
 									.class(
 										'hidden bg-ctp-surface0 px-3 py-0.5 text-mode-color sm:block'
 									)
 									.children('Top')
 							: null,
-						isHome
+						isLinks
 							? h.span
 									.class(
 										'bg-mode-color px-2 py-0.5 text-mode-foreground sm:pl-8'
@@ -115,7 +146,7 @@ export const App = Html.component({
 										.children('?')
 								: null
 					),
-				route._tag !== 'NotFound' ? keybindsView(h, isProjects) : null
+				isLinks || isProjects ? keybindsView(h, isProjects) : null
 			);
 	}
 });

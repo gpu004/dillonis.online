@@ -1,10 +1,12 @@
 import '@fontsource/jetbrains-mono/latin-400.css';
 import '@fontsource/jetbrains-mono/latin-600.css';
 import type { Effect, Focus, Input, Step } from './keys';
-import { homeStart, projectsStart, stepHome, stepProjects } from './keys';
-import { homePath, menu, projectsPath } from './menu-data';
+import { linksStart, projectsStart, stepLinks, stepProjects } from './keys';
+import { homePath, isInternal, menu } from './menu-data';
 import { startPostHog, trackLink } from './posthog';
 import { projects } from './project-data';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
 import './app.css';
 
 function isEditable(target: EventTarget | null): boolean {
@@ -119,6 +121,9 @@ function runKeys<State>(
 			case 'closeKeybinds':
 				keybinds?.close();
 				break;
+			case 'scrollToTop':
+				document.querySelector('[data-mode]')?.scrollTo({ top: 0 });
+				break;
 			case 'goHome':
 				window.location.assign(homePath);
 				break;
@@ -151,7 +156,7 @@ function runKeys<State>(
 	return update;
 }
 
-function initHome(keybinds: ReturnType<typeof initKeybinds>) {
+function initLinks(keybinds: ReturnType<typeof initKeybinds>) {
 	const screen = document.querySelector<HTMLElement>('[data-mode]');
 	const statusLine = document.querySelector('#status-line');
 	const modeEl = statusLine?.firstElementChild ?? null;
@@ -163,14 +168,14 @@ function initHome(keybinds: ReturnType<typeof initKeybinds>) {
 
 	runKeys(keybinds, {
 		items: Array.from(
-			document.querySelectorAll<HTMLElement>('#main > ul > li > :is(a, button)')
+			document.querySelectorAll<HTMLElement>('#menu > li > :is(a, button)')
 		),
-		start: homeStart,
-		step: (state, input) => stepHome(shortcuts, state, input),
+		start: linksStart,
+		step: (state, input) => stepLinks(shortcuts, state, input),
 		open: (index) => {
 			const { href } = menu[index];
-			if (href === projectsPath) {
-				window.location.assign(projectsPath);
+			if (isInternal(href)) {
+				window.location.assign(href);
 			} else {
 				openExternal(href);
 			}
@@ -233,8 +238,8 @@ function initProjects(keybinds: ReturnType<typeof initKeybinds>) {
 const keybinds = initKeybinds();
 if (document.querySelector('button[data-project-index]')) {
 	initProjects(keybinds);
-} else if (document.querySelector('#main > ul')) {
-	initHome(keybinds);
+} else if (document.querySelector('#menu')) {
+	initLinks(keybinds);
 }
 
 startPostHog();

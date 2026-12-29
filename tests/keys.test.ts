@@ -13,9 +13,9 @@ import {
 } from 'fast-check';
 import type { Focus, Input, Step } from '../src/keys.ts';
 import {
-	homeStart,
+	linksStart,
 	projectsStart,
-	stepHome,
+	stepLinks,
 	stepProjects
 } from '../src/keys.ts';
 import { menu } from '../src/menu-data.ts';
@@ -50,9 +50,9 @@ type Page<State> = {
 
 const shortcuts = menu.map(({ keys }) => keys);
 const projectCount = 4;
-const home: Page<typeof homeStart> = {
-	start: homeStart,
-	step: (state, input) => stepHome(shortcuts, state, input),
+const links: Page<typeof linksStart> = {
+	start: linksStart,
+	step: (state, input) => stepLinks(shortcuts, state, input),
 	keybindsButton: shortcuts.length
 };
 const projects: Page<typeof projectsStart> = {
@@ -193,13 +193,13 @@ const actions = (itemCount: number) =>
 		),
 		{ maxLength: 60, size: 'max' }
 	);
-const homeActions = actions(shortcuts.length + 1);
+const linksActions = actions(shortcuts.length + 1);
 const projectActions = actions(projectCount);
 
 /** Checks every key press of random sessions on a page. */
 function always<State>(
 	page: Page<State>,
-	arbitrary: typeof homeActions,
+	arbitrary: typeof linksActions,
 	check: (frame: Frame<State>) => void
 ) {
 	return assertProperty(
@@ -232,19 +232,19 @@ const isSecondPress = (
 	reachesPage(previous) &&
 	before.now - previous.before.now < within;
 
-void describe('Home', () => {
+void describe('Links', () => {
 	void it('keeps j g j in INSERT and VISUAL', () => {
 		for (const [entry, mode] of [
 			['i', 'INSERT'],
 			['v', 'VISUAL']
 		]) {
-			const { world } = play(home, type([entry, 'j', 'g', 'j']));
+			const { world } = play(links, type([entry, 'j', 'g', 'j']));
 			assert.equal(world.state.mode, mode);
 		}
 	});
 
 	void it('leaves Enter on a focused item in INSERT to the browser', () => {
-		const { frames } = play(home, [
+		const { frames } = play(links, [
 			...type(['i']),
 			{ focus: 3 },
 			...type(['Enter'])
@@ -253,12 +253,12 @@ void describe('Home', () => {
 	});
 
 	void it('moves on from the item that browser Back focused', () => {
-		const { world } = play(home, [{ focus: 5 }, ...type(['j'])]);
+		const { world } = play(links, [{ focus: 5 }, ...type(['j'])]);
 		assert.equal(world.focus, 6);
 	});
 
 	void it('moves on from the Keybinds button after closing it and typing jj', () => {
-		const { world } = play(home, [
+		const { world } = play(links, [
 			...type(['i']),
 			'clickKeybinds',
 			...type(['q', 'j', 'j', 'k'])
@@ -269,14 +269,14 @@ void describe('Home', () => {
 
 	void it('focuses the same item again when Escape leaves a mode', () => {
 		for (const entry of ['i', 'v', 'g']) {
-			const { world } = play(home, [{ focus: 2 }, ...type([entry, 'Escape'])]);
+			const { world } = play(links, [{ focus: 2 }, ...type([entry, 'Escape'])]);
 			assert.equal(world.focus, 2);
 		}
 	});
 
 	void it('keeps the item focused in a mode when Escape or n leaves it', () => {
 		for (const exit of ['Escape', 'n']) {
-			const { world } = play(home, [
+			const { world } = play(links, [
 				{ focus: 2 },
 				...type(['i']),
 				{ focus: 5 },
@@ -289,7 +289,7 @@ void describe('Home', () => {
 
 	void it('leaves focus where it is when jj leaves a mode', () => {
 		for (const focus of [null, 5]) {
-			const { world } = play(home, [
+			const { world } = play(links, [
 				{ focus: 2 },
 				...type(['i']),
 				{ focus },
@@ -302,13 +302,13 @@ void describe('Home', () => {
 
 	void it('blurs the focused item on entering INSERT or VISUAL', () => {
 		for (const entry of ['i', 'v', 'g']) {
-			const { world } = play(home, [{ focus: 2 }, ...type([entry])]);
+			const { world } = play(links, [{ focus: 2 }, ...type([entry])]);
 			assert.equal(world.focus, null);
 		}
 	});
 
 	void it('leaves a mode by jj only on two consecutive presses in time', async () => {
-		await always(home, homeActions, (frame) => {
+		await always(links, linksActions, (frame) => {
 			const { before, after, press } = frame;
 			if (press.key !== 'j' || before.state.mode === 'NORMAL') {
 				return;
@@ -321,7 +321,7 @@ void describe('Home', () => {
 	});
 
 	void it('moves j and k from the focused item', async () => {
-		await always(home, homeActions, (frame) => {
+		await always(links, linksActions, (frame) => {
 			const { press, before, after } = frame;
 			if (
 				!reachesPage(frame) ||
@@ -339,7 +339,7 @@ void describe('Home', () => {
 	});
 
 	void it('only focuses items and opens links that exist', async () => {
-		await always(home, homeActions, ({ step: { effect } }) => {
+		await always(links, linksActions, ({ step: { effect } }) => {
 			if (effect && 'index' in effect) {
 				const last = shortcuts.length - (effect.type === 'open' ? 1 : 0);
 				assert.ok(effect.index >= 0 && effect.index <= last);
@@ -348,7 +348,7 @@ void describe('Home', () => {
 	});
 
 	void it('keeps the typed sequence an unfinished shortcut', async () => {
-		await always(home, homeActions, ({ after: { state } }) => {
+		await always(links, linksActions, ({ after: { state } }) => {
 			assert.ok(
 				state.sequence === '' ||
 					(state.mode === 'INSERT' &&
@@ -362,8 +362,8 @@ void describe('Home', () => {
 
 	void it('reaches NORMAL with Escape from anywhere', async () => {
 		await assertProperty(
-			property(homeActions, (session) => {
-				const { state } = play(home, [
+			property(linksActions, (session) => {
+				const { state } = play(links, [
 					...session,
 					...type(['Escape', 'Escape'])
 				]).world;
@@ -375,7 +375,7 @@ void describe('Home', () => {
 	});
 
 	void it('swallows Enter in INSERT only when nothing is focused', async () => {
-		await always(home, homeActions, (frame) => {
+		await always(links, linksActions, (frame) => {
 			const { press, before, step } = frame;
 			if (
 				reachesPage(frame) &&
@@ -392,6 +392,23 @@ void describe('Projects', () => {
 	void it('keeps the selection after g x g', () => {
 		const { world } = play(projects, type(['G', 'g', 'x', 'g']));
 		assert.equal(world.state.selected, projectCount - 1);
+	});
+
+	void it('scrolls to the top whenever k or gg lands on the first project', async () => {
+		await always(projects, projectActions, (frame) => {
+			const { press, before, after, step } = frame;
+			const scrolls = step.effect?.type === 'scrollToTop';
+			if (scrolls) {
+				assert.equal(after.state.selected, 0);
+			}
+			if (reachesPage(frame) && press.key === 'k') {
+				assert.equal(scrolls, after.state.selected === 0);
+			}
+			// A third g starts a new pair, so check gg only where it moves.
+			if (press.key === 'g' && before.state.selected !== 0) {
+				assert.equal(scrolls, after.state.selected === 0);
+			}
+		});
 	});
 
 	void it('jumps to the top only on two consecutive presses of g in time', async () => {
@@ -438,7 +455,7 @@ void describe('Projects', () => {
 function describeSharedKeys<State extends object>(
 	name: string,
 	page: Page<State>,
-	arbitrary: typeof homeActions,
+	arbitrary: typeof linksActions,
 	pending: { [Key in keyof State]?: null }
 ) {
 	void describe(name, () => {
@@ -501,7 +518,9 @@ function describeSharedKeys<State extends object>(
 		});
 	});
 }
-describeSharedKeys('Shared keys on Home', home, homeActions, { firstJ: null });
+describeSharedKeys('Shared keys on Links', links, linksActions, {
+	firstJ: null
+});
 describeSharedKeys('Shared keys on Projects', projects, projectActions, {
 	firstG: null
 });
@@ -509,7 +528,7 @@ describeSharedKeys('Shared keys on Projects', projects, projectActions, {
 const completes = (table: ReadonlyArray<string>, index: number) =>
 	[10, 1000].every((gap) => {
 		const { frames } = play(
-			{ ...home, step: (state, input) => stepHome(table, state, input) },
+			{ ...links, step: (state, input) => stepLinks(table, state, input) },
 			type(Array.from(table[index]), gap)
 		);
 		const effect = frames.at(-1)?.step.effect;

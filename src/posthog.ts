@@ -1,12 +1,12 @@
-import { menu, projectsPath } from './menu-data';
+import { isInternal, menu } from './menu-data';
 import { projects } from './project-data';
 
 const ownDeviceKey = 'own-device';
 
-/** Outbound links by address. Opening Projects is already a page view. */
+/** Outbound links by address. Opening a page of this site is already a page view. */
 const linkNames = new Map<string, string>([
 	...menu
-		.filter(({ href }) => href !== projectsPath)
+		.filter(({ href }) => !isInternal(href))
 		.map(({ href, id }) => [href, id] as const),
 	...projects.flatMap(({ name, links }) =>
 		links.map(({ label, url }) => [url, `${name} ${label}`] as const)

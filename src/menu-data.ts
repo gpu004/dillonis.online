@@ -1,6 +1,11 @@
 export const handle = 'gpu004';
 export const homePath = '/';
+export const linksPath = '/links';
 export const projectsPath = '/projects';
+export const blogPath = '/blog';
+
+/** Pages of this site open in the same tab. */
+export const isInternal = (href: string) => href.startsWith('/');
 
 export const menu = [
 	{
@@ -21,7 +26,7 @@ export const menu = [
 		id: 'blog',
 		label: 'Blog',
 		keys: 'gb',
-		href: 'https://tushard.bearblog.dev/blog/',
+		href: blogPath,
 		color: 'group-hover:text-[#f97316] group-focus/link:text-[#f97316]'
 	},
 	{

@@ -1,7 +1,8 @@
 import { layerHttp } from '@effect/ui/html/HtmlServerHttp';
 import { document } from 'virtual:@effect/ui/document';
 import { App } from './app';
-import { homePath, projectsPath } from './menu-data';
+import { blogPath, homePath, linksPath, projectsPath } from './menu-data';
+import { postPath, posts } from './posts';
 import { SiteRoute } from './routes';
 
 const staticDocument: typeof document = (rendered) =>
@@ -15,4 +16,11 @@ export default layerHttp(App, {
 	document: staticDocument
 });
 
-export const prerender = [homePath, projectsPath, '/404'];
+export const prerender = [
+	homePath,
+	linksPath,
+	projectsPath,
+	blogPath,
+	...posts.map(postPath),
+	'/404'
+];

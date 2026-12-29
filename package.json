@@ -17,6 +17,8 @@
 		"verify": "node .agents/skills/verify-dillonis-online/verify.cjs"
 	},
 	"dependencies": {
+		"@fontsource-variable/geist": "5.3.1",
+		"@fontsource-variable/geist-mono": "5.3.1",
 		"@fontsource/jetbrains-mono": "5.3.1",
 		"lucide-static": "1.95.0",
 		"posthog-js": "^1.467.5"

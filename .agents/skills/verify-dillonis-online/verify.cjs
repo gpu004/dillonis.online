@@ -10,11 +10,15 @@ const { handle } = require('../../../src/menu-data.ts');
 
 const journeys = {
 	navigation: {
-		about: 'Home, Projects, browser Back and the 404 page',
+		about: 'Home, Links, Projects, browser Back and the 404 page',
 		run: navigation
 	},
+	blog: {
+		about: 'The post list and every post, on this site',
+		run: blog
+	},
 	modes: {
-		about: 'NORMAL, INSERT and VISUAL modes and the Home Keybinds dialog',
+		about: 'NORMAL, INSERT and VISUAL modes and the Links Keybinds dialog',
 		run: modes
 	},
 	projects: {
@@ -123,10 +127,10 @@ async function closeDialog(dialog, action) {
 	await dialog.page().waitForFunction((seen) => seen.closed, state);
 }
 
-async function openHome(page, base) {
-	await step(page, 'Open home', async () => {
-		await go(page, base, '/');
-		assert.equal(await page.title(), 'Tushar Dahiya');
+async function openLinks(page, base) {
+	await step(page, 'Open /links', async () => {
+		await go(page, base, '/links');
+		assert.equal(await page.title(), 'Links · tushar dahiya');
 		await page.getByText('software engineer', { exact: true }).waitFor();
 		await link(page, /Open Source Projects/).waitFor();
 		await status(page, 'NORMAL').waitFor();
@@ -139,21 +143,52 @@ async function navigation(page, base) {
 		await page
 			.getByRole('heading', { name: 'Projects', exact: true })
 			.waitFor();
-		assert.equal(await page.title(), 'Projects · Tushar Dahiya');
+		assert.equal(await page.title(), 'Projects · tushar dahiya');
 	};
 	const atHome = async () => {
+		await page.waitForURL(`${base}/`);
+		await page
+			.getByRole('heading', { name: 'Hi, I’m tushar dahiya' })
+			.waitFor();
+		assert.equal(await page.title(), 'tushar dahiya');
+	};
+	const atLinks = async () => {
 		// Back restores the live page, so no load event follows it.
-		await page.waitForURL(`${base}/`, { waitUntil: 'commit' });
+		await page.waitForURL(`${base}/links`, { waitUntil: 'commit' });
 		await link(page, /Open Source Projects/).waitFor();
 	};
-	await openHome(page, base);
+	const nav = (name) =>
+		page
+			.getByRole('navigation', { name: 'Main' })
+			.getByRole('link', { name, exact: true });
+	await step(page, 'Open home', async () => {
+		await go(page, base, '/');
+		await atHome();
+	});
+	await step(page, 'Click Projects on home, then ← home', async () => {
+		await nav('Projects').click();
+		await atProjects();
+		await link(page, /← home/).click();
+		await atHome();
+	});
+	await step(page, 'Click Links on home, then ← home', async () => {
+		await nav('Links').click();
+		await atLinks();
+		await link(page, /← home/).click();
+		await atHome();
+	});
+	await step(page, 'Click :e links.html on home', async () => {
+		await link(page, ':e links.html').click();
+		await atLinks();
+	});
+	await openLinks(page, base);
 	await step(page, 'Click Open Source Projects', async () => {
 		await link(page, /Open Source Projects/).click();
 		await atProjects();
 	});
-	await step(page, 'Click ← home', async () => {
-		await link(page, /← home/).click();
-		await atHome();
+	await step(page, 'Return to Links with Back', async () => {
+		await page.goBack({ waitUntil: 'commit' });
+		await atLinks();
 	});
 	await step(page, 'Tab to Open Source Projects and press Enter', async () => {
 		await tabTo(page, link(page, /Open Source Projects/));
@@ -162,7 +197,7 @@ async function navigation(page, base) {
 	});
 	await step(page, 'Use browser Back', async () => {
 		await page.goBack({ waitUntil: 'commit' });
-		await atHome();
+		await atLinks();
 	});
 	await step(
 		page,
@@ -172,7 +207,7 @@ async function navigation(page, base) {
 			await link(page, /Open Source Projects/).click();
 			await atProjects();
 			await page.goBack({ waitUntil: 'commit' });
-			await atHome();
+			await atLinks();
 			await page.locator('#projects:focus').waitFor();
 			await page.keyboard.type('jj');
 			await status(page, 'NORMAL').waitFor();
@@ -180,7 +215,7 @@ async function navigation(page, base) {
 			await page.locator('#email:focus').waitFor();
 		}
 	);
-	await step(page, 'Type g, o, p on home', async () => {
+	await step(page, 'Type g, o, p on Links', async () => {
 		await page.keyboard.type('gop');
 		await atProjects();
 	});
@@ -190,7 +225,7 @@ async function navigation(page, base) {
 		assert.equal(response?.status(), 404);
 		await page.getByRole('heading', { name: '404', exact: true }).waitFor();
 		await page.getByText('Page not found', { exact: true }).waitFor();
-		assert.equal(await page.title(), '404 · Tushar Dahiya');
+		assert.equal(await page.title(), '404 · tushar dahiya');
 		await link(page, /← home/).click();
 		await atHome();
 	});
@@ -200,8 +235,46 @@ async function navigation(page, base) {
 	});
 }
 
+async function blog(page, base) {
+	const list = page.locator('#main li a');
+	const atBlog = async () => {
+		await page.waitForURL(`${base}/blog`);
+		await page.getByRole('heading', { name: 'Blog', exact: true }).waitFor();
+		assert.equal(await page.title(), 'Blog · tushar dahiya');
+	};
+	await openLinks(page, base);
+	await step(page, 'Click Blog on Links', async () => {
+		await page.locator('#blog').click();
+		await atBlog();
+	});
+	await openLinks(page, base);
+	await step(page, 'Type g, b on Links', async () => {
+		await page.keyboard.type('gb');
+		await atBlog();
+	});
+	const titles = await list.allTextContents();
+	log(`POSTS ${titles.length}`);
+	if (titles.length === 0) {
+		await page.getByText('Nothing here yet.').waitFor();
+	}
+	for (const [index, title] of titles.entries()) {
+		await step(page, `Read "${title}" and return to all posts`, async () => {
+			await list.nth(index).click();
+			await page.waitForURL(`${base}/blog/*`);
+			await page
+				.getByRole('heading', { name: title, exact: true, level: 1 })
+				.first()
+				.waitFor();
+			assert.equal(await page.title(), `${title} · tushar dahiya`);
+			assert.equal(await fits(page.locator('html')), true);
+			await link(page, /← All posts/).click();
+			await atBlog();
+		});
+	}
+}
+
 async function modes(page, base) {
-	await openHome(page, base);
+	await openLinks(page, base);
 	await step(page, 'Select the mode text and press Shift', async () => {
 		const selection = () => page.evaluate(() => String(getSelection()).trim());
 		await status(page, 'NORMAL').dblclick();
@@ -231,7 +304,7 @@ async function modes(page, base) {
 		await press(page, '?');
 		await dialog.getByText('gop', { exact: true }).waitFor();
 		await page.keyboard.type('gop');
-		assert.equal(new URL(page.url()).pathname, '/');
+		assert.equal(new URL(page.url()).pathname, '/links');
 		await closeDialog(dialog, () => press(page, 'q'));
 		await page.locator('#github:focus').waitFor();
 	});
@@ -379,6 +452,29 @@ async function projects(page, base) {
 		await press(page, 'Shift+G');
 		await selected('6666');
 	});
+	for (const { name, back } of [
+		{
+			name: 'k',
+			back: async () => {
+				const rows = await page.locator('[data-project-index]').count();
+				for (let i = 1; i < rows; i++) {
+					await press(page, 'k');
+				}
+			}
+		},
+		{ name: 'gg', back: () => page.keyboard.type('gg') }
+	]) {
+		await step(page, `Return to the top of the page with ${name}`, async () => {
+			const scrolled = () =>
+				page.locator('[data-mode]').evaluate((el) => el.scrollTop);
+			assert.ok((await scrolled()) > 0);
+			await back();
+			await selected('openchaos');
+			assert.equal(await scrolled(), 0);
+			await press(page, 'Shift+G');
+			await selected('6666');
+		});
+	}
 	await step(page, 'Type gxg without jumping to the top', async () => {
 		await page.keyboard.type('gxg');
 		await selected('6666');
@@ -406,20 +502,22 @@ async function projects(page, base) {
 	await step(page, 'Press Ctrl+o to return home from Projects', async () => {
 		await press(page, 'Control+o');
 		await page.waitForURL(`${base}/`);
-		await link(page, /Open Source Projects/).waitFor();
+		await page
+			.getByRole('heading', { name: 'Hi, I’m tushar dahiya' })
+			.waitFor();
 	});
 }
 
 const fits = (target) =>
 	target.evaluate((el) => el.scrollWidth <= el.clientWidth);
 
-async function checkRendering(page, width) {
+async function checkRendering(page, width, fonts) {
 	const found = await page.evaluate(async () => {
 		await document.fonts.ready;
-		const fontWeights = [];
-		for (const { family, status, weight } of document.fonts) {
-			if (family.includes('JetBrains Mono') && status === 'loaded') {
-				fontWeights.push(weight);
+		const loaded = [];
+		for (const { family, status, style, weight } of document.fonts) {
+			if (status === 'loaded') {
+				loaded.push(`${family.replaceAll('"', '')} ${weight} ${style}`);
 			}
 		}
 		const problems = [];
@@ -431,8 +529,13 @@ async function checkRendering(page, width) {
 		// Headless Chrome never requests the favicon itself.
 		const favicon = document.querySelector('link[rel="icon"]');
 		await checkImage('favicon', favicon?.href ?? '');
+		for (const { src } of document.images) {
+			await checkImage(src, src);
+		}
 		// Icons and the sign column are empty elements: a color behind a mask.
-		for (const el of document.querySelectorAll('[aria-hidden="true"]:empty')) {
+		for (const el of document.querySelectorAll(
+			'[aria-hidden="true"]:empty:not([data-mark])'
+		)) {
 			const { maskImage, backgroundColor } = getComputedStyle(el);
 			if (
 				!maskImage.startsWith('url(') ||
@@ -444,19 +547,25 @@ async function checkRendering(page, width) {
 				await checkImage(el.className, JSON.parse(maskImage.slice(4, -1)));
 			}
 		}
-		return { width: innerWidth, fontWeights: fontWeights.sort(), problems };
+		return { width: innerWidth, fonts: loaded.sort(), problems };
 	});
 	// Without the viewport meta tag, a mobile browser lays the page out at 980px.
-	assert.deepEqual(found, { width, fontWeights: ['400', '600'], problems: [] });
+	assert.deepEqual(found, { width, fonts, problems: [] });
 }
+
+const monoFonts = ['JetBrains Mono 400 normal', 'JetBrains Mono 600 normal'];
+const introFonts = [
+	'Geist Mono Variable 100 900 normal',
+	'Geist Variable 100 900 normal'
+];
 
 async function appearance(page, base, dir) {
 	const devtools = await page.context().newCDPSession(page);
 	const screen = page.locator('[data-mode]');
 	const statusLine = page.locator('#status-line');
-	for (const [colorScheme, background] of [
-		['light', 'rgb(239, 241, 245)'],
-		['dark', 'rgb(36, 39, 58)']
+	for (const [colorScheme, background, paper] of [
+		['light', 'rgb(239, 241, 245)', 'rgb(255, 255, 255)'],
+		['dark', 'rgb(36, 39, 58)', 'rgb(0, 0, 0)']
 	]) {
 		await page.emulateMedia({ colorScheme });
 		for (const [width, height] of [
@@ -473,10 +582,29 @@ async function appearance(page, base, dir) {
 			});
 			await step(
 				page,
-				`Home and Keybinds fit ${width}px in ${colorScheme} mode`,
+				`Home fits ${width}px in ${colorScheme} mode`,
 				async () => {
 					await go(page, base, '/');
-					await checkRendering(page, width);
+					await checkRendering(page, width, introFonts);
+					assert.equal(
+						await page
+							.locator('body')
+							.evaluate((el) => getComputedStyle(el).backgroundColor),
+						paper
+					);
+					assert.equal(await fits(page.locator('html')), true);
+					await page.screenshot({
+						path: path.join(dir, `home-${colorScheme}-${width}.png`),
+						fullPage: true
+					});
+				}
+			);
+			await step(
+				page,
+				`Links and Keybinds fit ${width}px in ${colorScheme} mode`,
+				async () => {
+					await go(page, base, '/links');
+					await checkRendering(page, width, monoFonts);
 					assert.equal(
 						await screen.evaluate((el) => getComputedStyle(el).backgroundColor),
 						background
@@ -489,7 +617,7 @@ async function appearance(page, base, dir) {
 						true
 					);
 					await page.screenshot({
-						path: path.join(dir, `home-${colorScheme}-${width}.png`)
+						path: path.join(dir, `links-${colorScheme}-${width}.png`)
 					});
 					await page.getByRole('button', { name: /Keybinds/ }).click();
 					const dialog = page.getByRole('dialog', { name: 'Keybinds' });
@@ -508,7 +636,7 @@ async function appearance(page, base, dir) {
 				`Project selection stays visible at ${width}px in ${colorScheme} mode`,
 				async () => {
 					await go(page, base, '/projects');
-					await checkRendering(page, width);
+					await checkRendering(page, width, monoFonts);
 					assert.equal(
 						await screen.evaluate((el) => getComputedStyle(el).backgroundColor),
 						background
@@ -552,12 +680,11 @@ async function popupDestination(page, url, action) {
 }
 
 async function profileLinks(page, base) {
-	await openHome(page, base);
+	await openLinks(page, base);
 	// Written out in full, so a mistyped handle in the site's data fails here.
 	const profiles = [
 		['github', 'ggh', 'https://github.com/gpu004'],
 		['twitter', 'gx', 'https://x.com/gpu004'],
-		['blog', 'gb', 'https://tushard.bearblog.dev/blog/'],
 		['youtube', 'gyt', 'https://www.youtube.com/@bobo5'],
 		['linkedin', 'gli', 'https://www.linkedin.com/in/dahiya-tushar/']
 	];
@@ -615,8 +742,10 @@ async function analytics(page, base) {
 		}
 	});
 	const pages = [
+		{ path: '/', links: [] },
+		{ path: '/blog', links: [] },
 		{
-			path: '/',
+			path: '/links',
 			links: ['github', 'twitter'],
 			open: async () => {
 				await popupDestination(page, `https://github.com/${handle}`, () =>
@@ -649,10 +778,12 @@ async function analytics(page, base) {
 				go(page, base, path)
 			])
 		);
-		await step(page, 'Open one link by click and one by keyboard', open);
-		await step(page, 'Click Keybinds, which must send nothing', () =>
-			page.getByRole('button', { name: /Keybinds/ }).click()
-		);
+		if (open) {
+			await step(page, 'Open one link by click and one by keyboard', open);
+			await step(page, 'Click Keybinds, which must send nothing', () =>
+				page.getByRole('button', { name: /Keybinds/ }).click()
+			);
+		}
 		// PostHog sends its queue on pagehide. Playwright can miss requests from a
 		// page that is really closing, so fire the event early. The marker request
 		// follows everything PostHog had left to send.
@@ -750,6 +881,7 @@ const contentTypes = {
 	'.js': 'text/javascript',
 	'.png': 'image/png',
 	'.svg': 'image/svg+xml',
+	'.webp': 'image/webp',
 	'.woff': 'font/woff',
 	'.woff2': 'font/woff2'
 };

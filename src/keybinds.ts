@@ -1,7 +1,7 @@
 import type { Html } from '@effect/ui/html';
 import { menu } from './menu-data';
 
-const homeBindings = [
+const linksBindings = [
 	['j / k', 'Move between menu items'],
 	['Enter', 'Open the focused item'],
 	['i', 'Enter insert mode'],
@@ -51,7 +51,7 @@ export function keybindsView<Msg>(h: Html.H<Msg>, isProjects: boolean) {
 				.children(
 					...[
 						['? / q / Esc', 'Close keybinds'],
-						...(isProjects ? projectBindings : homeBindings)
+						...(isProjects ? projectBindings : linksBindings)
 					].flatMap(([keys, action]) => [
 						h.dt.children(
 							h.kbd.class('whitespace-nowrap text-ctp-blue').children(keys)

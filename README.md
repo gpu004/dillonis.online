@@ -9,6 +9,22 @@ bun install
 bun run dev
 ```
 
+## Write a post
+
+Add a Markdown file to `posts/`. Its name is the URL, so `posts/failing-fast.md` becomes `/blog/failing-fast`. Start it with:
+
+```md
+---
+title: Failing fast
+date: 2026-11-28
+description: Optional summary for search engines.
+---
+```
+
+Put images in `static/` and link to them as `/name.png`. The build fails with the line number on anything it can't render, such as raw HTML or footnotes.
+
+The homepage text is in `src/intro-data.ts`.
+
 ## Preview the production build
 
 ```sh
