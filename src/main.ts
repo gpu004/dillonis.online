@@ -3,7 +3,7 @@ import '@fontsource/jetbrains-mono/latin-600.css';
 import type { Effect, Focus, Input, Step } from './keys';
 import { homeStart, projectsStart, stepHome, stepProjects } from './keys';
 import { homePath, menu, projectsPath } from './menu-data';
-import { startPostHog } from './posthog';
+import { startPostHog, trackLink } from './posthog';
 import { projects } from './project-data';
 import './app.css';
 
@@ -25,6 +25,7 @@ function isEditable(target: EventTarget | null): boolean {
 }
 
 function openExternal(href: string) {
+	trackLink(href);
 	window.open(href, '_blank', 'noopener,noreferrer');
 }
 
@@ -236,4 +237,4 @@ if (document.querySelector('button[data-project-index]')) {
 	initHome(keybinds);
 }
 
-void startPostHog();
+startPostHog();

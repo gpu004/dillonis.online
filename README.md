@@ -47,4 +47,6 @@ For automated Cloudflare Pages builds, set these in **Settings → Secrets and v
 - `VITE_POSTHOG_PROJECT_TOKEN` is the public browser project token from PostHog.
 - `VITE_POSTHOG_HOST` is the project's ingestion URL, such as `https://us.i.posthog.com` or `https://eu.i.posthog.com`.
 
-Production builds with both variables capture anonymous page views, including client-side navigation.
+Production builds with both variables capture anonymous page views, including client-side navigation, and a `link_opened` event when a visitor opens an outbound link by click or keyboard.
+
+To leave your own visits out, open `/?me` once in each browser you use. Open `/?me=off` to undo it.

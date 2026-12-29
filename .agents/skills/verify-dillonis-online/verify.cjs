@@ -30,7 +30,7 @@ const journeys = {
 		run: appearance
 	},
 	analytics: {
-		about: 'One PostHog $pageview per page load and nothing else',
+		about: 'PostHog page views, opened links, and own-device opt-out',
 		run: analytics
 	}
 };
@@ -599,6 +599,7 @@ function readEvents(request) {
 			token: json.api_key,
 			event,
 			url: properties.$current_url,
+			link: properties.link,
 			personProfile: properties.$process_person_profile
 		}));
 	} catch {
@@ -613,8 +614,33 @@ async function analytics(page, base) {
 			requests.push(request);
 		}
 	});
-	const paths = ['/', '/projects'];
-	for (const path of paths) {
+	const pages = [
+		{
+			path: '/',
+			links: ['github', 'twitter'],
+			open: async () => {
+				await popupDestination(page, `https://github.com/${handle}`, () =>
+					page.locator('#github').click()
+				);
+				await popupDestination(page, `https://x.com/${handle}`, () =>
+					page.keyboard.type('gx')
+				);
+			}
+		},
+		{
+			path: '/projects',
+			links: ['openchaos GitHub', 'openchaos GitHub'],
+			open: async () => {
+				const url = `https://github.com/${handle}/openchaos`;
+				await popupDestination(page, url, () =>
+					page.locator('#project-row-0 a').click()
+				);
+				await page.locator('#project-row-0 button').focus();
+				await popupDestination(page, url, () => press(page, 'Enter'));
+			}
+		}
+	];
+	for (const { path, open } of pages) {
 		await step(page, `Load ${path} and wait for its $pageview`, () =>
 			Promise.all([
 				page.waitForRequest((request) =>
@@ -623,6 +649,7 @@ async function analytics(page, base) {
 				go(page, base, path)
 			])
 		);
+		await step(page, 'Open one link by click and one by keyboard', open);
 		await step(page, 'Click Keybinds, which must send nothing', () =>
 			page.getByRole('button', { name: /Keybinds/ }).click()
 		);
@@ -644,16 +671,40 @@ async function analytics(page, base) {
 		log(`SENT ${JSON.stringify(events)}`);
 		assert.deepEqual(
 			events,
-			paths.map((path) => ({
-				target: `POST ${posthog.host}/e/`,
-				token: posthog.token,
-				event: '$pageview',
-				url: `${base}${path}`,
-				personProfile: false
-			}))
+			pages.flatMap(({ path, links }) =>
+				[undefined, ...links].map((opened) => ({
+					target: `POST ${posthog.host}/e/`,
+					token: posthog.token,
+					event: opened ? 'link_opened' : '$pageview',
+					url: `${base}${path}`,
+					link: opened,
+					personProfile: false
+				}))
+			)
 		);
 		assert.deepEqual(await page.context().cookies(), [], 'Cookies');
 	});
+	page.on('dialog', (dialog) => dialog.accept());
+	await step(page, 'Opt this browser out with /?me', async () => {
+		requests.length = 0;
+		await go(page, base, '/?me');
+		assert.equal(page.url(), `${base}/`);
+		await go(page, base, '/projects');
+		await popupDestination(page, `https://github.com/${handle}/openchaos`, () =>
+			page.locator('#project-row-0 a').click()
+		);
+		// Longer than PostHog holds its queue.
+		await page.waitForTimeout(4000);
+		assert.deepEqual(requests.flatMap(readEvents), []);
+	});
+	await step(page, 'Opt back in with /?me=off', () =>
+		Promise.all([
+			page.waitForRequest((request) =>
+				request.url().startsWith(`${posthog.host}/e/`)
+			),
+			go(page, base, '/?me=off')
+		])
+	);
 }
 
 async function launchChrome() {
