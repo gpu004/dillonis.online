@@ -63,7 +63,8 @@ void main() {
 	float behind = -body.x - 0.5;
 	float trail = smoothstep(-0.4, 0.6, behind) * exp(-max(behind, 0.0) * 0.4);
 	float width = 0.2 + max(behind, 0.0) * 0.2;
-	float wake = trail * exp(-pow(abs(body.y) / width - 1.0, 2.0) * 3.0) * effort;
+	float side = abs(body.y) / width - 1.0;
+	float wake = trail * exp(-side * side * 3.0) * effort;
 	float ring = length(p - genius) / 1.2;
 	float bob = sin(ring * 9.0 - time * 2.2) * exp(-max(ring - 0.7, 0.0) * 1.7) * smoothstep(0.5, 0.8, ring);
 

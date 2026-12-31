@@ -131,7 +131,9 @@ export async function startStoryMap() {
 	/** The stop being read, with the fraction of the way to the next one. */
 	const readProgress = () => {
 		const { bottom } = canvas.getBoundingClientRect();
-		const line = bottom + (window.innerHeight - bottom) * 0.4;
+		// Before any scrolling, no stop has been reached, however tall the window.
+		const line =
+			bottom + Math.min(window.scrollY, (window.innerHeight - bottom) * 0.4);
 		const tops = markers.map((marker) => marker.getBoundingClientRect().top);
 		const next = tops.findIndex((top) => top > line);
 		if (next === 0) {
@@ -294,7 +296,6 @@ export async function startStoryMap() {
 		// oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- This fills a canvas path, not an array.
 		context.fill(plane);
 		context.restore();
-		return heading;
 	};
 
 	let shown: number | null = null;
