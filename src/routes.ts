@@ -1,6 +1,12 @@
 import { Route } from '@effect/ui';
 import { Schema } from 'effect';
-import { blogPath, homePath, linksPath, projectsPath } from './menu-data';
+import {
+	blogPath,
+	designPath,
+	homePath,
+	linksPath,
+	projectsPath
+} from './menu-data';
 
 export const SiteRoute = Route.union({
 	Home: Route.make(homePath),
@@ -8,5 +14,6 @@ export const SiteRoute = Route.union({
 	Projects: Route.make(projectsPath),
 	Blog: Route.make(blogPath),
 	Post: Route.make(`${blogPath}/:slug`, { params: { slug: Schema.String } }),
+	Design: Route.make(designPath),
 	NotFound: Route.make('/*')
 });

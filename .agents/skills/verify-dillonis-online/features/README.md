@@ -9,4 +9,5 @@ Pick the journeys affected by a change. Each runs in a fresh browser context.
 - [Keybinds help](keybinds.md) covers opening and dismissing the keyboard reference on Links and Projects.
 - [Layout and appearance](appearance.md) covers light and dark themes, narrow screens, and the sticky status line.
 - `bun run verify blog` opens the Bear Blog from Home, then opens this site's unlinked `/blog` and reads every post and returns to the list.
+- `bun run verify design` opens Design from Home and checks that the butterfly moves only while it plays and that every image loads at its listed size, in both themes and at both widths.
 - `bun run verify analytics` covers PostHog page views, opened links, and the `/?me` opt-out with a dummy project. It does not check delivery to the real project.

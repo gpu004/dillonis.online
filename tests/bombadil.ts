@@ -80,6 +80,9 @@ export const routeShowsItsContent = always(() => {
 	if (path === '/blog') {
 		return heading === 'Blog';
 	}
+	if (path === '/design') {
+		return heading === 'Design';
+	}
 	if (path.startsWith('/blog/')) {
 		return heading !== '' && heading !== '404';
 	}

@@ -17,6 +17,10 @@ const journeys = {
 		about: 'The post list and every post, on this site',
 		run: blog
 	},
+	design: {
+		about: 'The design gallery and every image in it',
+		run: design
+	},
 	modes: {
 		about: 'NORMAL, INSERT and VISUAL modes and the Links Keybinds dialog',
 		run: modes
@@ -270,6 +274,78 @@ async function blog(page, base) {
 			await link(page, /← All posts/).click();
 			await atBlog();
 		});
+	}
+}
+
+async function design(page, base, dir) {
+	const images = page.locator('#main img');
+	await step(page, 'The butterfly moves only while it is playing', async () => {
+		const stage = page.locator('#butterfly');
+		const moves = async () => {
+			const before = await stage.screenshot();
+			await page.waitForTimeout(500);
+			return !before.equals(await stage.screenshot());
+		};
+		await go(page, base, '/design');
+		// The run asks for reduced motion, so the butterfly starts paused.
+		const play = page.getByRole('button', { name: 'Play animation' });
+		await play.waitFor();
+		assert.equal(await moves(), false);
+		await play.click();
+		assert.equal(await moves(), true);
+		await page.getByRole('button', { name: 'Pause animation' }).click();
+		assert.equal(await moves(), false);
+	});
+	for (const colorScheme of ['light', 'dark']) {
+		await page.emulateMedia({ colorScheme });
+		for (const [width, height] of [
+			[1280, 800],
+			[320, 650]
+		]) {
+			await step(
+				page,
+				`Click Design on Home at ${width}px in ${colorScheme} mode`,
+				async () => {
+					await page.setViewportSize({ width, height });
+					await go(page, base, '/');
+					await page
+						.getByRole('navigation', { name: 'Main' })
+						.getByRole('link', { name: 'Design', exact: true })
+						.click();
+					await page.waitForURL(`${base}/design`);
+					await page
+						.getByRole('heading', { name: 'Design', exact: true })
+						.waitFor();
+					assert.equal(await page.title(), 'Design · tushar dahiya');
+					await checkRendering(page, width, [
+						'Geist Mono Variable 100 900 normal',
+						'Geist Variable 100 900 normal'
+					]);
+					const count = await images.count();
+					log(`DESIGNS ${count}`);
+					if (count === 0) {
+						await page.getByText('Nothing here yet.').waitFor();
+					}
+					for (let index = 0; index < count; index++) {
+						const image = images.nth(index);
+						await image.scrollIntoViewIfNeeded();
+						const size = await image.evaluate(async (el) => {
+							await el.decode();
+							return {
+								listed: [el.getAttribute('width'), el.getAttribute('height')],
+								actual: [String(el.naturalWidth), String(el.naturalHeight)]
+							};
+						});
+						assert.deepEqual(size.listed, size.actual);
+					}
+					assert.equal(await fits(page.locator('html')), true);
+					await page.screenshot({
+						path: path.join(dir, `design-${colorScheme}-${width}.png`),
+						fullPage: true
+					});
+				}
+			);
+		}
 	}
 }
 

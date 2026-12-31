@@ -3,6 +3,7 @@ import '@fontsource/jetbrains-mono/latin-600.css';
 import type { Effect, Focus, Input, Step } from './keys';
 import { linksStart, projectsStart, stepLinks, stepProjects } from './keys';
 import { homePath, isInternal, menu } from './menu-data';
+import { startButterfly } from './butterfly';
 import { startPool } from './pool';
 import { startPostHog, trackLink } from './posthog';
 import { projects } from './project-data';
@@ -244,4 +245,5 @@ if (document.querySelector('button[data-project-index]')) {
 }
 
 startPool();
+void startButterfly();
 startPostHog();

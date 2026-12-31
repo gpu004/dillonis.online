@@ -27,6 +27,12 @@ Put images in `static/` and link to them as `/name.png`. The build fails with th
 
 The homepage text is in `src/intro-data.ts`. It lists the first five projects in `src/project-data.ts`. The pool's figures are in `src/pool-view.ts`, their movement in `src/pool.ts`, and the water shader in `src/water.ts`.
 
+## Share a design
+
+Put the image in `static/designs/` and add it to `src/design-data.ts` with its title, size and description. `by` credits another designer, and `url` links the title. `/design` shows them in that order. `credits` links the work a design builds on.
+
+The swallowtail is an entry with `live` instead of an image. `src/butterfly.ts` draws it from `static/designs/swallowtail.webp`, the left half of [a photo by Didier Descouens](https://commons.wikimedia.org/wiki/File:Papilio_machaon_MHNT_CUT_2013_3_11_Cahors_Female_Dorsal.jpg), cut out from its background. That file stays under CC BY-SA 4.0, so keep the credit.
+
 ## Preview the production build
 
 ```sh

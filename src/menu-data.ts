@@ -3,6 +3,7 @@ export const homePath = '/';
 export const linksPath = '/links';
 export const projectsPath = '/projects';
 export const blogPath = '/blog';
+export const designPath = '/design';
 /** Where Blog links go. Change it to `blogPath` once `posts/` has posts. */
 export const blogHref: string = 'https://tushard.bearblog.dev/blog/';
 

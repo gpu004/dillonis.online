@@ -1,10 +1,12 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { Markdown } from '@effect/ui/html';
+import { designs } from './design-data';
 import { bio } from './intro-data';
 import {
 	blogHref,
 	blogPath,
+	designPath,
 	homePath,
 	isInternal,
 	linksPath,
@@ -36,9 +38,9 @@ function highlighted<Msg>(h: Html.H<Msg>, text: string) {
 		);
 }
 
-type Section = 'Home' | 'Blog' | 'Post';
+type Section = 'Home' | 'Blog' | 'Post' | 'Design';
 
-/** The frame around the introduction and the blog. */
+/** The frame around the introduction, the blog and the designs. */
 function pageView<Msg>(
 	h: Html.H<Msg>,
 	section: Section,
@@ -72,6 +74,7 @@ function pageView<Msg>(
 						.class('flex gap-4 sm:gap-6')
 						.children(
 							navLink(blogHref, 'Blog', section === 'Blog'),
+							navLink(designPath, 'Design', section === 'Design'),
 							navLink(projectsPath, 'Projects', false),
 							navLink(linksPath, 'Links', false)
 						)
@@ -260,5 +263,87 @@ export function postView<Msg>(h: Html.H<Msg>, post: Post) {
 					.class(`mt-16 inline-block text-ink-soft hover:text-ink ${focusRing}`)
 					.children('← All posts')
 			)
+	);
+}
+
+export function designView<Msg>(h: Html.H<Msg>) {
+	return pageView(
+		h,
+		'Design',
+		h.div
+			.class(`${column} mt-16`)
+			.children(
+				h.h1.class(`mb-8 ${heading}`).children('Design'),
+				designs.length === 0
+					? h.p
+							.class('text-[17px] text-ink-soft')
+							.children('Nothing here yet. The first designs are on their way.')
+					: null
+			),
+		h.ul.class('mx-auto w-full max-w-[72rem] space-y-16 px-6').children(
+			...designs.map((design, index) => {
+				const { title, alt, by, url, credits = [] } = design;
+				return h.li.key(title).children(
+					h.figure.children(
+						'live' in design
+							? h.div
+									.id(design.live)
+									.attr('role', 'img')
+									.attr('aria-label', alt)
+									.class(
+										'relative aspect-[4/5] max-h-[85svh] w-full overflow-hidden rounded-sm bg-[#1a5cde] font-geist-mono sm:aspect-[16/10]'
+									)
+									.children(
+										h.canvas.class('absolute inset-0 size-full'),
+										h.canvas.class('absolute inset-0 size-full')
+									)
+							: h.img
+									.attr('src', `/designs/${design.image}`)
+									.attr('alt', alt)
+									.attr('width', String(design.width))
+									.attr('height', String(design.height))
+									.attr('loading', index === 0 ? undefined : 'lazy')
+									.class('mx-auto h-auto max-h-[85svh] w-auto rounded-sm'),
+						h.figcaption
+							.class(
+								'mt-4 flex flex-wrap items-baseline justify-center gap-x-3 text-[15px]'
+							)
+							.children(
+								url
+									? outboundLink(h, url)
+											.class(`font-medium ${quietLink}`)
+											.children(title)
+									: h.span.class('font-medium').children(title),
+								by ? h.span.class('text-ink-soft').children(`by ${by}`) : null,
+								'live' in design
+									? h.button
+											.id(`${design.live}-toggle`)
+											.attr('type', 'button')
+											.attr('hidden', '')
+											.attr('aria-label', 'Pause animation')
+											.class(
+												`-my-2 py-2 font-geist-mono text-xs text-ink-soft hover:text-ink ${focusRing}`
+											)
+											.children('Pause')
+									: null
+							),
+						credits.length > 0
+							? h.p
+									.class(
+										'mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-center text-sm text-ink-soft'
+									)
+									.children(
+										...credits.map((credit) =>
+											outboundLink(h, credit.url)
+												.key(credit.url)
+												.class(quietLink)
+												.children(credit.label)
+										)
+									)
+							: null
+					)
+				);
+			})
+		)
 	);
 }

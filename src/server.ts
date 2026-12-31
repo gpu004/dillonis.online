@@ -1,7 +1,13 @@
 import { layerHttp } from '@effect/ui/html/HtmlServerHttp';
 import { document } from 'virtual:@effect/ui/document';
 import { App } from './app';
-import { blogPath, homePath, linksPath, projectsPath } from './menu-data';
+import {
+	blogPath,
+	designPath,
+	homePath,
+	linksPath,
+	projectsPath
+} from './menu-data';
 import { postPath, posts } from './posts';
 import { SiteRoute } from './routes';
 
@@ -22,5 +28,6 @@ export const prerender = [
 	projectsPath,
 	blogPath,
 	...posts.map(postPath),
+	designPath,
 	'/404'
 ];
