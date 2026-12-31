@@ -259,7 +259,19 @@
 	transform: translate(calc(74vw - 50%), calc(var(--m) * 6.24 - 50%));
 }
 
+/* Stays in view while the story scrolls under it. */
+.story-map {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	height: 44svh;
+	background: #4cbcd6;
+}
+
 @media (prefers-color-scheme: dark) {
+	.story-map {
+		background: #05364e;
+	}
 	.pool {
 		background: #05364e;
 	}

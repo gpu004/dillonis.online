@@ -5,6 +5,7 @@ import { linksStart, projectsStart, stepLinks, stepProjects } from './keys';
 import { homePath, isInternal, menu } from './menu-data';
 import { startButterfly } from './butterfly';
 import { startPool } from './pool';
+import { startStoryMap } from './story-map';
 import { startPostHog, trackLink } from './posthog';
 import { projects } from './project-data';
 import '@fontsource-variable/geist';
@@ -245,5 +246,6 @@ if (document.querySelector('button[data-project-index]')) {
 }
 
 startPool();
+void startStoryMap();
 void startButterfly();
 startPostHog();

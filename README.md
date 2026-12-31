@@ -33,6 +33,10 @@ Put the image in `static/designs/` and add it to `src/design-data.ts` with its t
 
 The swallowtail is an entry with `live` instead of an image. `src/butterfly.ts` draws it from `static/designs/swallowtail.webp`, the left half of [a photo by Didier Descouens](https://commons.wikimedia.org/wiki/File:Papilio_machaon_MHNT_CUT_2013_3_11_Cahors_Female_Dorsal.jpg), cut out from its background. That file stays under CC BY-SA 4.0, so keep the credit.
 
+## Tell the story
+
+`/story` is written in `src/story-data.ts`. Each stop has a place, its coordinates, and optional dates and paragraphs; the plane on the map flies through them in order. `src/story-map.ts` draws the map from `src/map.json`, which holds [Natural Earth](https://www.naturalearthdata.com/) coastlines and rivers.
+
 ## Preview the production build
 
 ```sh

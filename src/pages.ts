@@ -11,12 +11,14 @@ import {
 	isInternal,
 	linksPath,
 	menu,
-	projectsPath
+	projectsPath,
+	storyPath
 } from './menu-data';
 import { poolView } from './pool-view';
 import type { Post } from './posts';
 import { formatDate, postPath, posts } from './posts';
 import { projects } from './project-data';
+import { career, moves, stops, storyIntro } from './story-data';
 
 const focusRing =
 	'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink';
@@ -38,9 +40,9 @@ function highlighted<Msg>(h: Html.H<Msg>, text: string) {
 		);
 }
 
-type Section = 'Home' | 'Blog' | 'Post' | 'Design';
+type Section = 'Home' | 'Story' | 'Blog' | 'Post' | 'Design';
 
-/** The frame around the introduction, the blog and the designs. */
+/** The frame around the introduction, the story, the blog and the designs. */
 function pageView<Msg>(
 	h: Html.H<Msg>,
 	section: Section,
@@ -73,6 +75,7 @@ function pageView<Msg>(
 						.attr('aria-label', 'Main')
 						.class('flex gap-4 sm:gap-6')
 						.children(
+							navLink(storyPath, 'Story', section === 'Story'),
 							navLink(blogHref, 'Blog', section === 'Blog'),
 							navLink(designPath, 'Design', section === 'Design'),
 							navLink(projectsPath, 'Projects', false),
@@ -147,6 +150,12 @@ export function homeView<Msg>(h: Html.H<Msg>) {
 							.children(
 								...bio.map((paragraph) =>
 									h.p.children(...highlighted(h, paragraph))
+								),
+								h.p.children(
+									h.a
+										.attr('href', storyPath)
+										.class(quietLink)
+										.children('Read my whole story')
 								)
 							)
 					),
@@ -222,6 +231,107 @@ export function homeView<Msg>(h: Html.H<Msg>) {
 						)
 						.children(':e links.html')
 				)
+		)
+	);
+}
+
+export function storyView<Msg>(h: Html.H<Msg>) {
+	const prose =
+		'space-y-4 text-pretty text-[17px] leading-relaxed text-ink-soft';
+	const row = 'grid gap-x-6 gap-y-1 sm:grid-cols-[1fr_auto]';
+	const title = 'text-2xl font-medium tracking-[-0.03em]';
+	return pageView(
+		h,
+		'Story',
+		h.div
+			.class(`${column} mb-12 mt-12 sm:mt-16`)
+			.children(
+				h.h1.class(heading).children('My story'),
+				h.div
+					.class(`mt-6 max-w-[36rem] ${prose}`)
+					.children(...storyIntro.map((paragraph) => h.p(paragraph)))
+			),
+		h.div.children(
+			h.div
+				.id('story-map')
+				.class('story-map')
+				.children(
+					h.canvas
+						.attr('role', 'img')
+						.attr(
+							'aria-label',
+							'A map that follows the moves from Sonipat to New York, one stop at a time.'
+						)
+						.class('size-full')
+				),
+			h.ol.class(`story-stops ${column} pt-10`).children(
+				...stops.map((stop, index) =>
+					h.li
+						.key(`${index}-${stop.city}`)
+						.attr('data-stop', '')
+						.class(
+							`group border-t border-ink/10 pt-6 first:border-0 ${stop.story ? 'pb-20' : 'pb-10'}`
+						)
+						.children(
+							h.div
+								.class('story-card')
+								.children(
+									h.div
+										.class(`${row} items-baseline`)
+										.children(
+											h.h2
+												.class(
+													`${title} text-ink-soft transition-colors duration-300 group-data-current:text-ink`
+												)
+												.children(stop.title ?? stop.city),
+											h.p
+												.class(`text-ink-soft ${factText}`)
+												.children(
+													stop.when
+														? `${stop.region}, ${stop.when}`
+														: stop.region
+												)
+										),
+									stop.story
+										? h.div
+												.class(`mt-4 max-w-[36rem] ${prose}`)
+												.children(
+													...stop.story.map((paragraph) =>
+														h.p.children(...highlighted(h, paragraph))
+													)
+												)
+										: null
+								)
+						)
+				)
+			),
+			h.p
+				.attr('data-stop', '')
+				.class(`${column} ${title} pb-24`)
+				.children(`${moves} moves so far.`)
+		),
+		h.div.class(column).children(
+			pageSection(
+				h,
+				'career',
+				'The short version',
+				h.ul.children(
+					...career.map(({ place, role, when }) =>
+						h.li
+							.key(place)
+							.class(
+								`${row} border-t border-ink/10 py-3.5 text-[15px] leading-snug`
+							)
+							.children(
+								h.div.children(
+									h.p.class('font-medium').children(place),
+									h.p.class('text-ink-soft').children(role)
+								),
+								h.p.class(`text-ink-soft ${factText}`).children(when)
+							)
+					)
+				)
+			)
 		)
 	);
 }

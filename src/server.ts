@@ -6,7 +6,8 @@ import {
 	designPath,
 	homePath,
 	linksPath,
-	projectsPath
+	projectsPath,
+	storyPath
 } from './menu-data';
 import { postPath, posts } from './posts';
 import { SiteRoute } from './routes';
@@ -26,6 +27,7 @@ export const prerender = [
 	homePath,
 	linksPath,
 	projectsPath,
+	storyPath,
 	blogPath,
 	...posts.map(postPath),
 	designPath,

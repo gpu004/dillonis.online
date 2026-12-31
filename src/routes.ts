@@ -5,13 +5,15 @@ import {
 	designPath,
 	homePath,
 	linksPath,
-	projectsPath
+	projectsPath,
+	storyPath
 } from './menu-data';
 
 export const SiteRoute = Route.union({
 	Home: Route.make(homePath),
 	Links: Route.make(linksPath),
 	Projects: Route.make(projectsPath),
+	Story: Route.make(storyPath),
 	Blog: Route.make(blogPath),
 	Post: Route.make(`${blogPath}/:slug`, { params: { slug: Schema.String } }),
 	Design: Route.make(designPath),

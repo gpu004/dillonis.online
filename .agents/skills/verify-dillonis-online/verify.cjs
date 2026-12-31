@@ -13,6 +13,10 @@ const journeys = {
 		about: 'Home, Links, Projects, browser Back and the 404 page',
 		run: navigation
 	},
+	story: {
+		about: 'The story, and the map that follows it',
+		run: story
+	},
 	blog: {
 		about: 'The post list and every post, on this site',
 		run: blog
@@ -237,6 +241,57 @@ async function navigation(page, base) {
 		await go(page, base, '/projects');
 		await atProjects();
 	});
+}
+
+async function story(page, base, dir) {
+	const canvas = page.locator('#story-map canvas');
+	const pixels = () => canvas.evaluate((el) => el.toDataURL());
+	const stop = (name) =>
+		page
+			.locator('li[data-current]')
+			.getByRole('heading', { name, exact: true });
+	await step(page, 'Click Read my whole story on Home', async () => {
+		await go(page, base, '/');
+		await link(page, 'Read my whole story').click();
+		await page.waitForURL(`${base}/story`);
+		await page.getByRole('heading', { name: 'My story', level: 1 }).waitFor();
+		assert.equal(await page.title(), 'My story · tushar dahiya');
+	});
+	for (const colorScheme of ['light', 'dark']) {
+		await page.emulateMedia({ colorScheme });
+		for (const [width, height] of [
+			[1280, 800],
+			[320, 650]
+		]) {
+			await step(
+				page,
+				`Scroll from Sonipat to New York at ${width}px in ${colorScheme} mode`,
+				async () => {
+					await page.setViewportSize({ width, height });
+					await go(page, base, '/story');
+					await checkRendering(page, width, introFonts);
+					await stop('Sonipat').waitFor();
+					const start = await pixels();
+					await page
+						.getByRole('heading', { name: 'New York', exact: true })
+						.evaluate((el) => {
+							const { top } = el.getBoundingClientRect();
+							window.scrollBy(0, top - innerHeight * 0.6);
+						});
+					await stop('New York').waitFor();
+					assert.notEqual(await pixels(), start);
+					assert.equal(
+						await canvas.evaluate((el) => el.getBoundingClientRect().top),
+						0
+					);
+					assert.equal(await fits(page.locator('html')), true);
+					await page.screenshot({
+						path: path.join(dir, `story-${colorScheme}-${width}.png`)
+					});
+				}
+			);
+		}
+	}
 }
 
 async function blog(page, base) {

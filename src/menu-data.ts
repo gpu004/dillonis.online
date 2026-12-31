@@ -2,6 +2,7 @@ export const handle = 'gpu004';
 export const homePath = '/';
 export const linksPath = '/links';
 export const projectsPath = '/projects';
+export const storyPath = '/story';
 export const blogPath = '/blog';
 export const designPath = '/design';
 /** Where Blog links go. Change it to `blogPath` once `posts/` has posts. */

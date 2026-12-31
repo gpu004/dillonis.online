@@ -4,7 +4,7 @@ import { Schema } from 'effect';
 import { keybindsView } from './keybinds';
 import { linksView } from './links';
 import { homePath } from './menu-data';
-import { blogView, designView, homeView, postView } from './pages';
+import { blogView, designView, homeView, postView, storyView } from './pages';
 import { posts } from './posts';
 import { Projects } from './projects';
 import { SiteRoute } from './routes';
@@ -34,6 +34,7 @@ export const App = Html.component({
 			Home: () => null,
 			Links: () => 'Links',
 			Projects: () => 'Projects',
+			Story: () => 'My story',
 			Blog: () => 'Blog',
 			Post: () => post?.title ?? '404',
 			Design: () => 'Design',
@@ -54,6 +55,9 @@ export const App = Html.component({
 		}
 		if (route._tag === 'Home') {
 			return homeView(h);
+		}
+		if (route._tag === 'Story') {
+			return storyView(h);
 		}
 		if (route._tag === 'Blog') {
 			return blogView(h);
