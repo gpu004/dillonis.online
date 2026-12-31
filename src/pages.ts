@@ -1,57 +1,31 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { Markdown } from '@effect/ui/html';
-import { bio, quote } from './intro-data';
+import { bio } from './intro-data';
 import {
 	blogHref,
 	blogPath,
 	homePath,
 	isInternal,
 	linksPath,
+	menu,
 	projectsPath
 } from './menu-data';
+import { poolView } from './pool-view';
 import type { Post } from './posts';
 import { formatDate, postPath, posts } from './posts';
+import { projects } from './project-data';
 
 const focusRing =
 	'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink';
 
 const factText = 'font-geist-mono text-sm';
 
-/** The marks a backstroke swimmer passes in a 50 m pool, in metres. */
-const poolMarks = [
-	{ at: 50, name: 'wall', above: true },
-	{ at: 45, name: 'flags', above: false },
-	{ at: 15, name: 'surface', above: true },
-	{ at: 0, name: 'start', above: false }
-];
+const column = 'mx-auto w-full max-w-[46rem] px-6';
 
-function poolHeading<Msg>(h: Html.H<Msg>) {
-	return h.h1.class('fade-in mt-20 sm:mt-28').children(
-		h.span
-			.class('block text-2xl tracking-tight text-ink-soft sm:text-4xl')
-			.children('Hi, I’m'),
-		' ',
-		h.span
-			.class(
-				'pool -ml-[0.035em] block text-[20vw] lg:text-[min(14vw,12.5rem)] font-medium tracking-[-0.06em]'
-			)
-			.children(
-				...poolMarks.map(({ at, name, above }) =>
-					h.span
-						.attr('aria-hidden', 'true')
-						.attr('data-mark', `${at} m ${name}`)
-						.attr('style', `--at: ${at}`)
-						.class(
-							`pool-line pool-mark ${above ? 'pool-mark-above' : 'pool-mark-below'}`
-						)
-				),
-				h.span.class('relative block lg:inline').children('tushar'),
-				' ',
-				h.span.class('relative block lg:inline').children('dahiya')
-			)
-	);
-}
+const heading = 'text-balance text-4xl font-medium tracking-[-0.04em]';
+
+const quietLink = `underline decoration-ink/25 underline-offset-4 transition-colors hover:text-ink hover:decoration-ink ${focusRing}`;
 
 /** Renders `*text*` brighter than the text around it. */
 function highlighted<Msg>(h: Html.H<Msg>, text: string) {
@@ -82,38 +56,27 @@ function pageView<Msg>(
 			.children(label);
 	return h.div
 		.key(section)
-		.class(
-			'flex min-h-dvh flex-col overflow-x-clip bg-paper font-sans text-ink'
-		)
+		.class('min-h-dvh overflow-x-clip bg-paper pb-24 font-sans text-ink')
 		.children(
-			h.div
+			h.header
 				.class(
-					`mx-auto w-full px-6 pb-24 pt-8 sm:px-10 ${section === 'Home' ? 'max-w-[80rem]' : 'max-w-[48rem]'}`
+					`${column} flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 py-5 text-sm`
 				)
 				.children(
-					h.header
-						.class(
-							`flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 text-sm ${section === 'Home' ? 'fade-in' : ''}`
-						)
+					h.a
+						.attr('href', homePath)
+						.class(`font-medium ${focusRing}`)
+						.children('tushar dahiya'),
+					h.nav
+						.attr('aria-label', 'Main')
+						.class('flex gap-4 sm:gap-6')
 						.children(
-							h.a
-								.attr('href', homePath)
-								.class(`font-medium ${focusRing}`)
-								.children('tushar dahiya'),
-							h.nav
-								.attr('aria-label', 'Main')
-								.class(`flex gap-6`)
-								.children(
-									navLink(blogHref, 'Blog', section === 'Blog'),
-									navLink(projectsPath, 'Projects', false),
-									navLink(linksPath, 'Links', false)
-								)
-						),
-					h.main
-						.id('main')
-						.class('mt-16 sm:mt-24')
-						.children(...content)
-				)
+							navLink(blogHref, 'Blog', section === 'Blog'),
+							navLink(projectsPath, 'Projects', false),
+							navLink(linksPath, 'Links', false)
+						)
+				),
+			h.main.id('main').children(...content)
 		);
 }
 
@@ -129,7 +92,7 @@ function postList<Msg>(h: Html.H<Msg>, shown: ReadonlyArray<Post>) {
 					h.a
 						.attr('href', postPath(post))
 						.class(
-							`text-xl after:absolute tracking-tight after:absolute after:inset-0 ${focusRing}`
+							`text-lg tracking-tight after:absolute after:inset-0 ${focusRing}`
 						)
 						.children(post.title),
 					h.time
@@ -141,61 +104,122 @@ function postList<Msg>(h: Html.H<Msg>, shown: ReadonlyArray<Post>) {
 	);
 }
 
+function outboundLink<Msg>(h: Html.H<Msg>, href: string) {
+	return h.a
+		.attr('href', href)
+		.attr('target', '_blank')
+		.attr('rel', 'noopener noreferrer');
+}
+
+function pageSection<Msg>(
+	h: Html.H<Msg>,
+	id: string,
+	title: string,
+	...content: View.Children<Msg, never>
+) {
+	return h.section
+		.attr('aria-labelledby', id)
+		.class('mt-16')
+		.children(
+			h.h2.id(id).class('mb-3 text-base font-medium').children(title),
+			...content
+		);
+}
+
 export function homeView<Msg>(h: Html.H<Msg>) {
 	return pageView(
 		h,
 		'Home',
-		poolHeading(h),
-		h.div
-			.class(
-				'fade-in mt-24 grid gap-x-12 gap-y-24 [animation-delay:80ms] sm:mt-32 sm:gap-y-32 lg:grid-cols-12'
-			)
-			.children(
-				h.blockquote
-					.class(
-						'text-balance text-4xl font-medium leading-[1.05] tracking-[-0.045em] sm:text-6xl lg:col-span-7 lg:col-start-6 lg:text-7xl'
-					)
-					.children(quote),
-				h.img
-					.attr('src', '/tushar.webp')
-					.attr('alt', 'Tushar smiling on a lawn in front of a stone building')
-					.attr('width', '1028')
-					.attr('height', '1200')
-					.class(
-						'h-auto w-full grayscale transition duration-500 hover:grayscale-0 motion-reduce:transition-none lg:col-span-5 lg:col-start-1'
+		poolView(h),
+		h.div.class(`${column} mt-16 sm:mt-20`).children(
+			h.div
+				.class('grid gap-8 sm:grid-cols-[1fr_11rem] sm:gap-12')
+				.children(
+					h.div.children(
+						h.h1.class(heading).children('Hi, I’m tushar dahiya'),
+						h.div
+							.class(
+								'mt-6 space-y-4 text-pretty text-[17px] leading-relaxed text-ink-soft'
+							)
+							.children(
+								...bio.map((paragraph) =>
+									h.p.children(...highlighted(h, paragraph))
+								)
+							)
 					),
-				h.div
-					.class(
-						'space-y-8 text-2xl leading-snug tracking-[-0.02em] text-ink-soft sm:text-3xl sm:leading-snug lg:col-span-7'
-					)
-					.children(
-						...bio.map((paragraph) =>
-							h.p.children(...highlighted(h, paragraph))
+					h.img
+						.attr('src', '/tushar.webp')
+						.attr(
+							'alt',
+							'Tushar smiling on a lawn in front of a stone building'
 						)
-					)
-			),
-		posts.length > 0
-			? h.section
-					.attr('aria-labelledby', 'recent')
-					.class('mt-20')
-					.children(
-						h.h2
-							.id('recent')
-							.class('mb-6 text-2xl font-medium tracking-tight')
-							.children('Recent writing'),
+						.attr('width', '1028')
+						.attr('height', '1200')
+						.class('h-auto w-44 rounded-sm sm:mt-2 sm:w-full')
+				),
+			posts.length > 0
+				? pageSection(
+						h,
+						'recent',
+						'Recent writing',
 						postList(h, posts.slice(0, 3))
 					)
-			: null,
-		h.p
-			.class('mt-20')
-			.children(
-				h.a
-					.attr('href', linksPath)
-					.class(
-						`-my-2 inline-block py-2 text-ink-soft underline decoration-ink/25 underline-offset-4 hover:text-ink hover:decoration-ink ${factText} ${focusRing}`
+				: null,
+			pageSection(
+				h,
+				'work',
+				'Things I’ve built',
+				h.ul.children(
+					...projects.slice(0, 5).map(({ name, description, links }) =>
+						h.li
+							.key(name)
+							.class(
+								'relative grid gap-x-6 gap-y-1 border-t border-ink/10 py-3.5 text-[15px] leading-snug transition-colors hover:border-ink sm:grid-cols-[10rem_1fr]'
+							)
+							.children(
+								outboundLink(h, links[0].url)
+									.class(
+										`font-medium after:absolute after:inset-0 ${focusRing}`
+									)
+									.children(name),
+								h.p.class('text-pretty text-ink-soft').children(description)
+							)
 					)
-					.children(':e links.html')
-			)
+				),
+				h.a
+					.attr('href', projectsPath)
+					.class(`mt-3 inline-block text-[15px] text-ink-soft ${quietLink}`)
+					.children(`All ${projects.length} projects`)
+			),
+			pageSection(
+				h,
+				'elsewhere',
+				'Elsewhere',
+				h.ul
+					.class('flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-ink-soft')
+					.children(
+						...menu
+							.filter(({ id }) => id !== 'blog' && id !== 'projects')
+							.map(({ id, label, href }) =>
+								h.li
+									.key(id)
+									.children(
+										outboundLink(h, href).class(quietLink).children(label)
+									)
+							)
+					)
+			),
+			h.p
+				.class('mt-16')
+				.children(
+					h.a
+						.attr('href', linksPath)
+						.class(
+							`-my-2 inline-block py-2 text-ink-soft ${quietLink} ${factText}`
+						)
+						.children(':e links.html')
+				)
+		)
 	);
 }
 
@@ -203,14 +227,16 @@ export function blogView<Msg>(h: Html.H<Msg>) {
 	return pageView(
 		h,
 		'Blog',
-		h.h1
-			.class('mb-12 text-6xl font-medium tracking-[-0.05em] sm:text-7xl')
-			.children('Blog'),
-		posts.length > 0
-			? postList(h, posts)
-			: h.p
-					.class('text-xl text-ink-soft')
-					.children('Nothing here yet. The first posts are on their way.')
+		h.div
+			.class(`${column} mt-16`)
+			.children(
+				h.h1.class(`mb-8 ${heading}`).children('Blog'),
+				posts.length > 0
+					? postList(h, posts)
+					: h.p
+							.class('text-[17px] text-ink-soft')
+							.children('Nothing here yet. The first posts are on their way.')
+			)
 	);
 }
 
@@ -218,21 +244,21 @@ export function postView<Msg>(h: Html.H<Msg>, post: Post) {
 	return pageView(
 		h,
 		'Post',
-		h.article.children(
-			h.h1
-				.class(
-					'text-balance text-4xl font-medium leading-[1.05] tracking-[-0.045em] sm:text-6xl'
-				)
-				.children(post.title),
-			h.time
-				.attr('datetime', post.date)
-				.class(`mb-10 mt-4 block text-ink-soft ${factText}`)
-				.children(formatDate(post.date)),
-			Markdown.view(h, post.body).class('prose-post')
-		),
-		h.a
-			.attr('href', blogPath)
-			.class(`mt-16 inline-block text-ink-soft hover:text-ink ${focusRing}`)
-			.children('← All posts')
+		h.div
+			.class(`${column} mt-16`)
+			.children(
+				h.article.children(
+					h.h1.class(heading).children(post.title),
+					h.time
+						.attr('datetime', post.date)
+						.class(`mb-10 mt-4 block text-ink-soft ${factText}`)
+						.children(formatDate(post.date)),
+					Markdown.view(h, post.body).class('prose-post')
+				),
+				h.a
+					.attr('href', blogPath)
+					.class(`mt-16 inline-block text-ink-soft hover:text-ink ${focusRing}`)
+					.children('← All posts')
+			)
 	);
 }

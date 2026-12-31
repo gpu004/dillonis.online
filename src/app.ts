@@ -41,9 +41,6 @@ export const App = Html.component({
 		return [
 			HtmlHead.lang('en'),
 			Head.title(section ? `${section} · tushar dahiya` : 'tushar dahiya'),
-			...(route._tag === 'Home' || route._tag === 'Blog' || post
-				? [HtmlHead.bodyClass('bg-paper')]
-				: []),
 			...(post?.description
 				? [HtmlHead.meta({ name: 'description', content: post.description })]
 				: [])
@@ -71,7 +68,7 @@ export const App = Html.component({
 			.key(route._tag)
 			.attr('data-mode', 'NORMAL')
 			.class(
-				'flex h-dvh flex-col overflow-auto bg-ctp-base text-ctp-text scroll-pt-4 scroll-pb-12 scroll-smooth motion-reduce:scroll-auto'
+				'flex h-dvh flex-col overflow-auto bg-paper text-ctp-text scroll-pt-4 scroll-pb-12 scroll-smooth motion-reduce:scroll-auto'
 			)
 			.children(
 				h.div

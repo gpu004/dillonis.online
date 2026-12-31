@@ -25,7 +25,7 @@ description: Optional summary for search engines.
 
 Put images in `static/` and link to them as `/name.png`. The build fails with the line number on anything it can't render, such as raw HTML or footnotes.
 
-The homepage text is in `src/intro-data.ts`.
+The homepage text is in `src/intro-data.ts`. It lists the first five projects in `src/project-data.ts`. The pool's figures are in `src/pool-view.ts`, their movement in `src/pool.ts`, and the water shader in `src/water.ts`.
 
 ## Preview the production build
 

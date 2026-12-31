@@ -3,6 +3,7 @@ import '@fontsource/jetbrains-mono/latin-600.css';
 import type { Effect, Focus, Input, Step } from './keys';
 import { linksStart, projectsStart, stepLinks, stepProjects } from './keys';
 import { homePath, isInternal, menu } from './menu-data';
+import { startPool } from './pool';
 import { startPostHog, trackLink } from './posthog';
 import { projects } from './project-data';
 import '@fontsource-variable/geist';
@@ -193,7 +194,7 @@ function initLinks(keybinds: ReturnType<typeof initKeybinds>) {
 				for (let pos = 0; pos < spans.length; pos++) {
 					const matched = pos < sequence.length && keys[pos] === sequence[pos];
 					spans[pos].classList.toggle('bg-ctp-subtext0', matched);
-					spans[pos].classList.toggle('text-ctp-base', matched);
+					spans[pos].classList.toggle('text-paper', matched);
 				}
 			}
 		}
@@ -242,4 +243,5 @@ if (document.querySelector('button[data-project-index]')) {
 	initLinks(keybinds);
 }
 
+startPool();
 startPostHog();

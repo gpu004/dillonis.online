@@ -25,7 +25,6 @@
 	--color-ctp-surface2: var(--ctp-surface2);
 	--color-ctp-surface1: var(--ctp-surface1);
 	--color-ctp-surface0: var(--ctp-surface0);
-	--color-ctp-base: var(--ctp-base);
 	--color-ctp-mantle: var(--ctp-mantle);
 	--color-paper: var(--paper);
 	--color-ink: var(--ink);
@@ -49,7 +48,6 @@
 	--ctp-surface2: #acb0be;
 	--ctp-surface1: #bcc0cc;
 	--ctp-surface0: #ccd0da;
-	--ctp-base: #eff1f5;
 	--ctp-mantle: #e6e9ef;
 	--mode-color: var(--ctp-blue);
 	--mode-foreground: white;
@@ -73,9 +71,8 @@
 		--ctp-surface2: #5b6078;
 		--ctp-surface1: #494d64;
 		--ctp-surface0: #363a4f;
-		--ctp-base: #24273a;
 		--ctp-mantle: #1e2030;
-		--mode-foreground: var(--ctp-base);
+		--mode-foreground: var(--paper);
 		--paper: #000000;
 		--ink: #ededed;
 		--ink-soft: #a1a1a1;
@@ -84,7 +81,7 @@
 
 @layer base {
 	body {
-		@apply bg-ctp-base font-mono text-ctp-text;
+		@apply bg-paper font-mono text-ctp-text;
 	}
 
 	button {
@@ -107,7 +104,7 @@
 }
 
 .keybinds::backdrop {
-	background-color: color-mix(in srgb, var(--ctp-base) 80%, transparent);
+	background-color: color-mix(in srgb, var(--paper) 80%, transparent);
 }
 
 .site-icon {
@@ -153,7 +150,7 @@
 }
 
 .prose-post {
-	@apply text-lg leading-relaxed text-ink-soft;
+	@apply text-[17px] leading-relaxed text-ink-soft;
 }
 .prose-post > * + * {
 	@apply mt-5;
@@ -207,58 +204,66 @@
 	@apply border-ink/20;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-	.fade-in {
-		animation: fade-in 500ms ease-out backwards;
-	}
-}
-
-@keyframes fade-in {
-	from {
-		opacity: 0;
-	}
-}
-
-/*
- * The name is as tall as a 50 m pool is long. Geist's capitals are 0.71em high,
- * so each line sits at its distance along that height.
- */
+/* Three 2.5 m lanes. --m is one metre. */
 .pool {
-	--cap: 0.71em;
-	/* From the bottom of the line box to the feet of the letters. */
-	--baseline: 0.145em;
+	--m: clamp(24px, 3.4vw, 46px);
 	position: relative;
-	line-height: 1;
+	height: calc(var(--m) * 7.5);
+	overflow: hidden;
+	background: #4cbcd6;
 }
-.pool-line {
+.pool-rope {
 	position: absolute;
-	inset-inline: calc(50% - 50vw);
-	bottom: calc(var(--baseline) + var(--cap) * var(--at) / 50);
-	border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+	inset-inline: 0;
+	height: calc(var(--m) * 0.16);
+	translate: 0 -50%;
+	/* Shading across the floats, the gaps between them, then their colours. */
+	background:
+		linear-gradient(#fff6, #fff0 45%, #0003),
+		repeating-linear-gradient(
+			90deg,
+			#0003 0 1px,
+			#0000 1px calc(var(--m) * 0.125)
+		),
+		linear-gradient(
+			90deg,
+			#ff5a36 calc(var(--m) * 5),
+			#0000 0 calc(100% - var(--m) * 5),
+			#ff5a36 0
+		),
+		repeating-linear-gradient(
+			90deg,
+			#fff 0 var(--m),
+			#1f6fb2 0 calc(var(--m) * 2)
+		);
 }
-.pool-mark::after {
-	content: attr(data-mark);
+.pool-flags {
 	position: absolute;
-	right: 1.5rem;
-	padding: 0 0.4em;
-	background: var(--ink);
-	color: var(--paper);
-	font:
-		500 10px / 12px 'Geist Mono Variable',
-		monospace;
-	letter-spacing: 0;
+	top: 0;
+	height: 100%;
+	filter: drop-shadow(3px 6px 2px #0003);
 }
-.pool-mark-above::after {
-	bottom: 100%;
+#swimmer,
+#genius {
+	position: absolute;
+	top: 0;
+	left: 0;
 }
-.pool-mark-below::after {
-	top: 100%;
+/* Drawn larger than life. `src/pool.ts` replaces both transforms as soon as it runs. */
+#swimmer {
+	width: calc(var(--m) * 3.9);
+	transform: translate(calc(35vw - 50%), calc(var(--m) * 3.75 - 50%));
+}
+#genius {
+	width: calc(var(--m) * 2.88);
+	transform: translate(calc(74vw - 50%), calc(var(--m) * 6.24 - 50%));
 }
 
-@media (min-width: 640px) {
-	.pool-mark::after {
-		right: 2.5rem;
-		font-size: 11px;
-		line-height: 15px;
+@media (prefers-color-scheme: dark) {
+	.pool {
+		background: #05364e;
+	}
+	.pool :is(.pool-rope, .pool-flags, #swimmer, #genius) {
+		filter: brightness(0.78);
 	}
 }

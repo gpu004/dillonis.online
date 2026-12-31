@@ -533,9 +533,7 @@ async function checkRendering(page, width, fonts) {
 			await checkImage(src, src);
 		}
 		// Icons and the sign column are empty elements: a color behind a mask.
-		for (const el of document.querySelectorAll(
-			'[aria-hidden="true"]:empty:not([data-mark])'
-		)) {
+		for (const el of document.querySelectorAll('[aria-hidden="true"]:empty')) {
 			const { maskImage, backgroundColor } = getComputedStyle(el);
 			if (
 				!maskImage.startsWith('url(') ||
@@ -563,9 +561,26 @@ async function appearance(page, base, dir) {
 	const devtools = await page.context().newCDPSession(page);
 	const screen = page.locator('[data-mode]');
 	const statusLine = page.locator('#status-line');
-	for (const [colorScheme, background, paper] of [
-		['light', 'rgb(239, 241, 245)', 'rgb(255, 255, 255)'],
-		['dark', 'rgb(36, 39, 58)', 'rgb(0, 0, 0)']
+	await step(page, 'The pool moves only while it is playing', async () => {
+		const pose = () => page.locator('#swimmer').getAttribute('style');
+		const moves = async () => {
+			const before = await pose();
+			await page.waitForTimeout(300);
+			return (await pose()) !== before;
+		};
+		await go(page, base, '/');
+		// The run asks for reduced motion, so the pool starts paused.
+		const play = page.getByRole('button', { name: 'Play animation' });
+		await play.waitFor();
+		assert.equal(await moves(), false);
+		await play.click();
+		assert.equal(await moves(), true);
+		await page.getByRole('button', { name: 'Pause animation' }).click();
+		assert.equal(await moves(), false);
+	});
+	for (const [colorScheme, paper] of [
+		['light', 'rgb(255, 255, 255)'],
+		['dark', 'rgb(0, 0, 0)']
 	]) {
 		await page.emulateMedia({ colorScheme });
 		for (const [width, height] of [
@@ -607,7 +622,7 @@ async function appearance(page, base, dir) {
 					await checkRendering(page, width, monoFonts);
 					assert.equal(
 						await screen.evaluate((el) => getComputedStyle(el).backgroundColor),
-						background
+						paper
 					);
 					assert.equal(await fits(screen), true);
 					assert.equal(
@@ -639,7 +654,7 @@ async function appearance(page, base, dir) {
 					await checkRendering(page, width, monoFonts);
 					assert.equal(
 						await screen.evaluate((el) => getComputedStyle(el).backgroundColor),
-						background
+						paper
 					);
 					await press(page, 'Shift+G');
 					const last = page.getByRole('button', {
