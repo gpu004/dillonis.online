@@ -169,7 +169,7 @@ export function poolView<Msg>(h: Html.H<Msg>) {
 				'mx-auto flex w-full max-w-[46rem] items-baseline justify-between gap-6 px-6 pt-4 text-sm text-ink-soft'
 			)
 			.children(
-				h.q.class('quotes-none').children(quote),
+				h.q.children(quote),
 				h.button
 					.id('pool-toggle')
 					.attr('type', 'button')

@@ -128,8 +128,8 @@ export function startPool() {
 		playing = !playing;
 		update();
 	});
-	new IntersectionObserver(([entry]) => {
-		visible = entry.isIntersecting;
+	new IntersectionObserver((entries) => {
+		visible = entries.at(-1)?.isIntersecting ?? visible;
 		update();
 	}).observe(pool);
 	new ResizeObserver(draw).observe(pool);

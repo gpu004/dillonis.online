@@ -77,7 +77,7 @@ export const routeShowsItsContent = always(() => {
 	if (path === '/') {
 		return heading === 'Hi, I’m tushar dahiya';
 	}
-	if (path.startsWith('/story')) {
+	if (path === '/story') {
 		return heading === 'My story';
 	}
 	if (path === '/blog') {

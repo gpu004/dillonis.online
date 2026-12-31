@@ -264,7 +264,7 @@ export function storyView<Msg>(h: Html.H<Msg>) {
 						)
 						.class('size-full')
 				),
-			h.ol.class(`story-stops ${column} pt-10`).children(
+			h.ol.class(`${column} pt-10`).children(
 				...stops.map((stop, index) =>
 					h.li
 						.key(`${index}-${stop.city}`)
@@ -274,34 +274,28 @@ export function storyView<Msg>(h: Html.H<Msg>) {
 						)
 						.children(
 							h.div
-								.class('story-card')
+								.class(`${row} items-baseline`)
 								.children(
-									h.div
-										.class(`${row} items-baseline`)
+									h.h2
+										.class(
+											`${title} text-ink-soft transition-colors duration-300 group-data-current:text-ink`
+										)
+										.children(stop.title ?? stop.city),
+									h.p
+										.class(`text-ink-soft ${factText}`)
 										.children(
-											h.h2
-												.class(
-													`${title} text-ink-soft transition-colors duration-300 group-data-current:text-ink`
-												)
-												.children(stop.title ?? stop.city),
-											h.p
-												.class(`text-ink-soft ${factText}`)
-												.children(
-													stop.when
-														? `${stop.region}, ${stop.when}`
-														: stop.region
-												)
-										),
-									stop.story
-										? h.div
-												.class(`mt-4 max-w-[36rem] ${prose}`)
-												.children(
-													...stop.story.map((paragraph) =>
-														h.p.children(...highlighted(h, paragraph))
-													)
-												)
-										: null
-								)
+											stop.when ? `${stop.region}, ${stop.when}` : stop.region
+										)
+								),
+							stop.story
+								? h.div
+										.class(`mt-4 max-w-[36rem] ${prose}`)
+										.children(
+											...stop.story.map((paragraph) =>
+												h.p.children(...highlighted(h, paragraph))
+											)
+										)
+								: null
 						)
 				)
 			),

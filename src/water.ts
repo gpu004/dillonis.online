@@ -107,7 +107,7 @@ void main() {
 	vec2 drift = p * 9.0 + vec2(0.0, time * 0.6);
 	float bubbles = noise(drift) * 0.6 + noise(drift * 2.3) * 0.4;
 	float kick = exp(-pow(length((body + vec2(1.05, 0.0)) * vec2(1.5, 2.6)), 2.0) * 2.0);
-	float foam = smoothstep(0.62, 0.35, bubbles) * kick * 1.3 + smoothstep(0.45, 0.8, bubbles) * wake * 0.75;
+	float foam = (1.0 - smoothstep(0.35, 0.62, bubbles)) * kick * 1.3 + smoothstep(0.45, 0.8, bubbles) * wake * 0.75;
 	water = mix(water, mix(vec3(1.0), vec3(0.62, 0.86, 0.92), night), clamp(foam * effort, 0.0, 0.9));
 	water += bob * 0.035;
 
