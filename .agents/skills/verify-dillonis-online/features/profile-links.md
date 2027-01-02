@@ -21,7 +21,7 @@ Preconditions: start at `/links` in **NORMAL**. The browser intercepts third-par
 Run `bun run verify profile-links`. The command checks:
 
 - **Profiles.** Open each of the five links with Tab and Enter, a click, and its shortcut. All three actions produce a new tab for that profile's URL. Check the `POPUP` entries in `run.log`.
-- **Contact address.** Inspect the real **Contact Me** link in the browser. It must point to `mailto:tushardzig@gmail.com`.
+- **Contact address.** Inspect the real **Contact Me** link in the browser. It must point to `mailto:tx959@nyu.edu`.
 
 ## Gotchas
 

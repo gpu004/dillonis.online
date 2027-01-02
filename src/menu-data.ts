@@ -58,7 +58,7 @@ export const menu = [
 		id: 'email',
 		label: 'Contact Me',
 		keys: 'gcm',
-		href: 'mailto:tushardzig@gmail.com',
+		href: 'mailto:tx959@nyu.edu',
 		color: 'group-hover:text-ctp-mauve group-focus/link:text-ctp-mauve'
 	}
 ] as const;

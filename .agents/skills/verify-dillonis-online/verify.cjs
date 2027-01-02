@@ -856,7 +856,7 @@ async function profileLinks(page, base) {
 	await step(page, 'Inspect the Contact Me mailto destination', async () => {
 		assert.equal(
 			await link(page, /^Contact Me/).getAttribute('href'),
-			'mailto:tushardzig@gmail.com'
+			'mailto:tx959@nyu.edu'
 		);
 	});
 }
